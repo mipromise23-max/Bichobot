@@ -1,8 +1,8 @@
-# Las Aventuras de Bicho — Pueblo Pokémon
+# Las Aventuras de Bicho — Mundo abierto 3D realista
 
 Videojuego de **mundo libre con misiones** en el navegador, protagonizado por **Bicho**, un American Staffordshire Terrier de cabeza y pecho blancos, un solo parche marrón en el ojo izquierdo, orejas grandes levantadas, cuerpo marrón atigrado, patitas delanteras blancas y hocico blanco con motitas rosas.
 
-Bicho explora libremente un pueblo soleado estilo Pokémon: pradera con flores, caminos de tierra, casas con tejados de colores y vallas blancas, árboles redondeados, hierba alta con arbustos de bayas, lago con patitos, plaza con fuente, vecinos con cara, pelo y ropa de verdad (y Diva), mariposas, agapornis volando, nubes en movimiento y montañas con nieve al fondo. **Sin plataformas ni obstáculos de saltar**: todo a ras de suelo, como un perro de verdad. Hecho con Three.js y JavaScript, todo generado por código. Sin internet: Three.js va incluido en `lib/`.
+Bicho explora libremente un pueblo soleado con gráficos 3D realistas (materiales PBR con texturas procedurales, luz solar con sombras suaves, cielo atmosférico, niebla, agua con reflejos, hierba instanciada que se mece y postprocesado con bloom/FXAA/ACES): pradera, caminos de tierra, casas con tejados de teja, árboles, hierba alta con arbustos de bayas, lago, plaza con fuente, vecinos con cara, pelo y ropa de verdad (y Diva), agapornis volando, nubes y montañas al fondo. **Sin plataformas ni obstáculos de saltar**: todo a ras de suelo, como un perro de verdad. Hecho con Three.js y JavaScript, todo generado por código. Sin internet: Three.js va incluido en `lib/`.
 
 ## Misiones
 

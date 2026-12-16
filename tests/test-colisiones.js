@@ -37,7 +37,8 @@ vm.runInContext(src+`
  getState:()=>state,setState:v=>{state=v;},applyQuality,getQuality:()=>qualityName,
  getRewards:()=>totalRewards,homePos,completeMission,tryBite,nearestPerson,
  getBiteCount:()=>biteCount,getBiteAnim:()=>biteAnimT,updateNPC,
- setCamYaw:v=>{camYaw=v;},setElapsed:v=>{elapsed=v;},dog,dogParts,scene,MAT};`,sandbox);
+ setCamYaw:v=>{camYaw=v;},setElapsed:v=>{elapsed=v;},dog,dogParts,scene,MAT,
+ qualitySettings,getPost:()=>post,getGrass:()=>grassField,skyUniforms,renderFrame};`,sandbox);
 const T=sandbox.__T;T.setState('playing');
 let failures=0;
 function check(name,cond,detail){console.log((cond?'PASS':'FAIL')+' · '+name+(detail?' · '+detail:''));if(!cond)failures++;}
@@ -219,6 +220,25 @@ for(let i=0;i<5;i++){T.loadLevel(i);T.setState('playing');
 // calidad
 check('Ultra HD por defecto',T.getQuality()==='ultra');
 T.applyQuality('media');check('selector calidad media',T.getQuality()==='media');
+T.applyQuality('ultra');
+// gráficos realistas: postprocesado, paleta natural, vegetación instanciada
+const qU=T.qualitySettings('ultra'),qA=T.qualitySettings('alta'),qM=T.qualitySettings('media');
+check('Ultra: post+bloom+sombras 4096',qU.post&&qU.bloom>qA.bloom&&qU.shadow===4096);
+check('Media sin post (rendimiento)',qM.post===false&&qM.grass<qU.grass);
+check('post con fallback headless (sin GL no rompe)',T.getPost()===null);
+T.renderFrame(); // no debe lanzar sin contexto GL
+check('renderFrame seguro headless',true);
+const sat=c=>{const col=new THREE.Color(c),hsl={};col.getHSL(hsl);return hsl.s;};
+check('paleta natural desaturada (no dibujo)',
+ T.LEVELS.every(l=>sat(l.sky)<0.45&&l.roofs.every(r=>sat(r)<0.65)),
+ 'sat cielo='+T.LEVELS.map(l=>sat(l.sky).toFixed(2)).join(','));
+check('cielo shader + niebla atmosférica',
+ !!T.skyUniforms.topColor.value&&!!T.scene.fog&&T.scene.fog.far<=400);
+check('hierba instanciada densa en Ultra',
+ !!T.getGrass()&&T.getGrass().isInstancedMesh&&T.getGrass().count===7000,
+ T.getGrass()?T.getGrass().count+' briznas':'sin hierba');
+T.applyQuality('media');
+check('hierba se reduce en Media',T.getGrass().count===1400);
 T.applyQuality('ultra');
 
 // modelo Bicho
