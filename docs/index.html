@@ -3,28 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Las Aventuras de Bicho — Ciudad Neón Ultra HD</title>
+<title>Las Aventuras de Bicho — Pueblo Pokémon Ultra HD</title>
 <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
 <div id="game"></div><div id="fx"></div>
 <div id="hud" class="hidden">
-  <div id="hud-left"><div id="district">NEÓN CENTRO</div><div id="timer">0:00.0</div><div id="best"></div></div>
+  <div id="hud-left"><div id="district">PUEBLO BICHO</div><div id="timer">0:00.0</div><div id="best"></div></div>
   <div id="hud-center"><div id="objective"></div><div id="combo"></div></div>
   <div id="hud-right"><div id="bones">🦴 0 / 8</div><div id="speed"></div><canvas id="minimap" width="150" height="150"></canvas></div>
   <div id="toast"></div><div id="vignette"></div>
 </div>
 <div id="menu"><div class="menu-inner">
-  <div class="kicker">CIUDAD NEÓN · MUNDO ABIERTO · ULTRA HD</div>
+  <div class="kicker">PUEBLO SOLEADO · MUNDO ABIERTO · ULTRA HD</div>
   <h1>LAS AVENTURAS<span>DE BICHO</span></h1>
-  <p class="sub">Bicho recorre la ciudad de noche: calles mojadas, neones y tráfico.<br>Encuentra los huesos de cada barrio y vuelve a casa. Sin plataformas: a ras de suelo, como un perro de verdad.</p>
+  <p class="sub">Bicho recorre su pueblo de día: hierba, casas de colores, lago y agapornis.<br>Haz misiones, recoge bayas en la hierba alta y rescata a Erebo. Sin plataformas: a ras de suelo, como un perro de verdad.</p>
   <button id="play">▶ &nbsp;JUGAR CON BICHO</button>
-  <div class="levels"><span>Barrio:</span>
-    <button type="button" class="lbtn" data-level="0">1 · Neón Centro</button>
-    <button type="button" class="lbtn" data-level="1">2 · Puerto Carmesí</button>
-    <button type="button" class="lbtn" data-level="2">3 · Barrio Violeta</button>
-    <button type="button" class="lbtn" data-level="3">4 · Aurora Cian</button>
-    <button type="button" class="lbtn" data-level="4">5 · Núcleo Solar</button>
+  <div class="levels"><span>Zona:</span>
+    <button type="button" class="lbtn" data-level="0">1 · Pueblo Bicho</button>
+    <button type="button" class="lbtn" data-level="1">2 · Bosque Verde</button>
+    <button type="button" class="lbtn" data-level="2">3 · Playa Azul</button>
+    <button type="button" class="lbtn" data-level="3">4 · Montaña Nevada</button>
+    <button type="button" class="lbtn" data-level="4">5 · Pradera Flor</button>
   </div>
   <div class="quality"><span>Calidad:</span>
     <button type="button" class="qbtn" data-quality="media">Media</button>
@@ -34,17 +34,17 @@
   <div class="controls">
     <div><b>WASD / Flechas ↑↓←→</b> correr</div><div><b>Ratón</b> cámara</div>
     <div><b>Shift</b> galopar</div><div><b>Espacio</b> saltito</div>
-    <div><b>E</b> olfatear hueso</div><div><b>B</b> ladrar</div>
+    <div><b>E</b> misión / olfatear</div><div><b>B</b> ladrar</div>
     <div><b>R</b> volver a casa</div><div><b>Esc</b> pausa</div>
   </div>
   <div id="menu-best"></div>
 </div></div>
 <div id="pause" class="hidden overlay"><h2>PAUSA</h2>
-  <button id="resume">Seguir</button><button id="restart">Reiniciar barrio</button><button id="pause-menu">Elegir barrio</button>
+  <button id="resume">Seguir</button><button id="restart">Reiniciar zona</button><button id="pause-menu">Elegir zona</button>
 </div>
 <div id="finish" class="hidden overlay">
-  <div class="kicker" id="finish-kicker">¡BARRIO COMPLETADO!</div><div id="rank">S</div><div id="finish-stats"></div>
-  <button id="next">▶ Barrio siguiente</button><button id="again">Repetir barrio</button><button id="to-menu">Elegir barrio</button>
+  <div class="kicker" id="finish-kicker">¡ZONA COMPLETADA!</div><div id="rank">S</div><div id="finish-stats"></div>
+  <button id="next">▶ Zona siguiente</button><button id="again">Repetir zona</button><button id="to-menu">Elegir zona</button>
 </div>
 <script src="lib/three.min.js"></script>
 <script src="js/juego.js"></script>
