@@ -1,74 +1,58 @@
-# Las Aventuras de Bicho
+# Las Aventuras de Bicho — Ciudad Neón
 
-Videojuego de plataformas 3D en el navegador protagonizado por **Bicho**, un American Staffordshire Terrier de cabeza y pecho blancos, un solo parche marrón en el ojo izquierdo, orejas grandes levantadas, cuerpo marrón atigrado, patitas delanteras blancas y hocico blanco con motitas rosas. Bicho escapa de instalaciones flotantes futuristas sobre un océano de nubes. Hecho con Three.js y JavaScript, todo generado por código (escenarios, personaje, texturas, efectos y sonido). Sin internet: Three.js va incluido en `lib/`.
+Videojuego de **mundo libre con misiones** en el navegador, protagonizado por **Bicho**, un American Staffordshire Terrier de cabeza y pecho blancos, un solo parche marrón en el ojo izquierdo, orejas grandes levantadas, cuerpo marrón atigrado, patitas delanteras blancas y hocico blanco con motitas rosas.
 
-## Niveles
+Bicho explora libremente una ciudad nocturna estilo neón/ciberpunk: calles mojadas con reflejos, edificios con ventanas iluminadas y carteles de neón, farolas, semáforos, coches en movimiento y aparcados, lluvia y niebla. **Sin plataformas ni obstáculos de saltar**: todo a ras de suelo, como un perro de verdad. Hecho con Three.js y JavaScript, todo generado por código. Sin internet: Three.js va incluido en `lib/`.
 
-5 niveles con temas futuristas distintos. Al completar uno se desbloquea el siguiente; el progreso y el récord de cada nivel se guardan en el navegador (`localStorage`).
+## Misiones
 
-1. **Skybreak** — la instalación original sobre las nubes.
-2. **Neón Carmesí** — atardecer magenta con cintas y plataformas que caen.
-3. **Abismo Violeta** — noche violeta, pasarelas estrechas y ventiladores.
-4. **Aurora Cian** — aurora verde-azulada con anclajes magnéticos encadenados.
-5. **Núcleo Solar** — el núcleo dorado: todo lo aprendido, más rápido.
+La ciudad se explora libremente en todo momento. Las misiones se aceptan acercándose a un **marcador luminoso** y pulsando **E** (también se ven en el minimapa). HUD con misión actual, recompensa en huesos y progreso guardado en el navegador.
+
+1. 📦 **Entrega urgente** — recoge un paquete y llévalo al portal marcado.
+2. 🐾 **Sigue el rastro** — sigue las huellas luminosas hasta el final.
+3. 🦜 **Rescata a Erebo** — encuentra al agapornis gris blanquecino en su percha y vuelve a casa con él siguiéndote volando.
+4. 🏁 **Carrera del barrio** — pasa por todos los puntos antes de que acabe el tiempo.
+5. 🚗 **Esquiva el tráfico** — 5 esquivas rozando coches sin que te toquen.
+6. 🦴 **Huesos escondidos** — encuentra los huesos del barrio (E para olfatear la pista).
+
+Al completar las 6 misiones de un barrio se desbloquea el siguiente. Hay **5 barrios** con temas neón distintos: Neón Centro, Puerto Carmesí, Barrio Violeta, Aurora Cian y Núcleo Solar (más tráfico y más rápido en cada uno).
 
 ## Calidad gráfica
 
-Selector en la pantalla inicial: **Media / Alta / Ultra HD** (Ultra HD por defecto: mayor resolución de render, antialias, sombras de 4096, texturas procedurales de 1024 y más partículas). Si en tu Mac va a tirones, baja a Alta o Media.
-
-## Jugar en Mac (descargable)
-
-1. Descomprime `BICHOBOT-Mac.zip`.
-2. Doble clic en **BICHOBOT.app** (abre el juego en tu navegador predeterminado).
-3. Si macOS avisa de que no puede verificar al desarrollador: clic derecho sobre la app → **Abrir** → **Abrir**. Solo la primera vez. La app no está firmada ni notarizada (eso requiere cuenta de pago de Apple).
-4. También puedes abrir directamente `bichobot/index.html` con doble clic.
+Selector en la pantalla inicial: **Media / Alta / Ultra HD** (Ultra HD por defecto: mayor resolución de render, antialias, sombras de 4096, texturas procedurales de 1024, lluvia y reflejos). Si en tu Mac va a tirones, baja a Alta o Media.
 
 ## Controles
 
 | Tecla | Acción |
 |---|---|
-| WASD o flechas ↑↓←→ | Moverse |
+| WASD o flechas ↑↓←→ | Correr |
 | Ratón | Cámara (clic en el juego para capturarlo) |
-| Espacio | Salto y doble salto (altura variable) |
-| Shift | Dash aéreo |
-| E | **Magnetic Rush**: impulso hacia el anclaje turquesa |
-| Ctrl | Deslizarse |
-| R | Volver al último checkpoint |
+| Shift | Galopar |
+| Espacio | Saltito de perro |
+| E | Aceptar misión / olfatear hueso |
+| B | Ladrar |
+| R | Volver a casa |
 | Escape | Pausa |
 
-Encadena anclajes magnéticos, dash y doble salto sin tocar el suelo para subir el combo. Recoge orbes, bate tu récord de cada nivel y consigue la clasificación **S**.
+## Jugar en Mac
+
+Abre `index.html` con doble clic, o juega en GitHub Pages. También puedes descomprimir el ZIP y abrir la app incluida (sin firmar: clic derecho → Abrir la primera vez).
 
 ## Pruebas
 
-`node tests/test-colisiones.js` carga el juego sin navegador y simula la física real: caída a máxima velocidad sobre cada suelo de los 5 niveles, costados sólidos, plataformas móviles que arrastran a Bicho, inclinadas, cintas, ventilador, rebote y flechas.
+`node tests/test-colisiones.js` carga el juego sin navegador y simula la física y las misiones reales: correr sin atravesar el suelo, edificios sólidos, límites del barrio, aceptar/completar misiones (entrega, rastro, Erebo, carrera), huesos, choque con coche, los 5 barrios y calidad Ultra HD.
 
-## Editar en VS Code
+## Publicar en GitHub Pages
 
-1. Abre esta carpeta en VS Code (`Archivo → Abrir carpeta…`).
-2. Edita `js/juego.js` (todo el juego), `css/estilos.css` e `index.html`.
-3. Para probarlo: doble clic en `index.html`, o usa la extensión gratuita **Live Server** y pulsa «Go Live».
-
-## Publicar en GitHub Pages (gratis)
-
-El proyecto ya está listo: `index.html` en la raíz, rutas relativas y archivo `.nojekyll`.
-
-1. Crea un repositorio nuevo en GitHub (por ejemplo `bichobot`), sin README inicial.
-2. Sube esta carpeta al repo. Desde la terminal, dentro de la carpeta:
-   ```bash
-   git remote add origin https://github.com/TU-USUARIO/bichobot.git
-   git branch -M main
-   git push -u origin main
-   ```
-3. En GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, rama `main`, carpeta `/ (root)`. Guarda.
-4. En 1-2 minutos el juego estará en `https://TU-USUARIO.github.io/bichobot/`.
+GitHub Pages sirve la carpeta `docs/` (copia sincronizada del juego). Sube el repo y en **Settings → Pages** elige rama `main`, carpeta `/docs`.
 
 ## Estructura
 
 ```
 index.html        Pantalla del juego e interfaz
 css/estilos.css   Estilos de menús y HUD
-js/juego.js       Motor, nivel, personaje, físicas, sonido
+js/juego.js       Ciudad, Bicho, misiones, físicas, sonido
 lib/three.min.js  Three.js (incluido, sin CDN)
-.nojekyll         Para GitHub Pages
-.vscode/          Ajustes de VS Code
+docs/             Copia para GitHub Pages
+tests/            Pruebas headless
 ```

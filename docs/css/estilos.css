@@ -73,3 +73,11 @@ button.lbtn.done{border-color:rgba(63,242,221,.9)}
 #finish button{font-size:20px;padding:13px 42px}
 #next{background:linear-gradient(180deg,#19e3ff,#0077ff);box-shadow:0 10px 34px rgba(0,170,255,.55)}
 h1{font-size:72px}
+
+/* Ciudad neón */
+#district{font-size:15px;font-weight:900;letter-spacing:4px;color:#3ff2dd;text-shadow:0 0 16px rgba(0,229,255,.9)}
+#objective{font-size:21px;font-weight:900;letter-spacing:1px;text-shadow:0 0 18px rgba(255,45,200,.75),0 3px 12px rgba(0,0,0,.8);background:rgba(5,8,28,.42);padding:8px 18px;border-radius:999px;border:1px solid rgba(63,242,221,.35)}
+#bones{font-size:32px;font-weight:900;color:#ffd23f;text-shadow:0 0 18px rgba(255,180,0,.7),0 3px 12px rgba(0,0,0,.8)}
+#speed{font-size:14px;font-weight:800;letter-spacing:2px;opacity:.92;margin:3px 0 8px}
+#minimap{border-radius:16px;border:1px solid rgba(63,242,221,.55);background:rgba(4,8,24,.62);box-shadow:0 0 24px rgba(0,229,255,.25)}
+#menu{background:radial-gradient(ellipse 75% 58% at 50% 40%,rgba(255,45,200,.13),transparent 62%),linear-gradient(180deg,rgba(3,4,22,.12),rgba(8,2,30,.62))}

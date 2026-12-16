@@ -3,74 +3,49 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Las Aventuras de Bicho — Ultra HD</title>
+<title>Las Aventuras de Bicho — Ciudad Neón Ultra HD</title>
 <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
-<div id="game"></div>
-<div id="fx"></div>
-
+<div id="game"></div><div id="fx"></div>
 <div id="hud" class="hidden">
-  <div id="hud-left">
-    <div id="timer">0:00.0</div>
-    <div id="best"></div>
-  </div>
-  <div id="hud-center"><div id="combo"></div><div id="section"></div></div>
-  <div id="hud-right">
-    <div id="orbs">◉ 0 / 38</div>
-    <div id="dash-ind">DASH ●</div>
-    <div id="magnet-ind"></div>
-  </div>
-  <div id="toast"></div>
-  <div id="vignette"></div>
+  <div id="hud-left"><div id="district">NEÓN CENTRO</div><div id="timer">0:00.0</div><div id="best"></div></div>
+  <div id="hud-center"><div id="objective"></div><div id="combo"></div></div>
+  <div id="hud-right"><div id="bones">🦴 0 / 8</div><div id="speed"></div><canvas id="minimap" width="150" height="150"></canvas></div>
+  <div id="toast"></div><div id="vignette"></div>
 </div>
-
-<div id="menu">
-  <div class="menu-inner">
-    <div class="kicker">INSTALACIÓN SKYBREAK · COLAPSO ENERGÉTICO · ULTRA HD</div>
-    <h1>LAS AVENTURAS<span>DE BICHO</span></h1>
-    <p class="sub">Bicho escapa de las instalaciones flotantes sobre el océano de nubes.<br>5 niveles futuristas: corre, salta, deslízate y encadena impulsos magnéticos.</p>
-    <button id="play">▶ &nbsp;JUGAR CON BICHO</button>
-    <div class="levels" role="group" aria-label="Selector de nivel">
-      <span>Nivel:</span>
-      <button type="button" class="lbtn" data-level="0">1 · Skybreak</button>
-      <button type="button" class="lbtn" data-level="1">2 · Neón Carmesí</button>
-      <button type="button" class="lbtn" data-level="2">3 · Abismo Violeta</button>
-      <button type="button" class="lbtn" data-level="3">4 · Aurora Cian</button>
-      <button type="button" class="lbtn" data-level="4">5 · Núcleo Solar</button>
-    </div>
-    <div class="quality" role="group" aria-label="Calidad gráfica">
-      <span>Calidad:</span>
-      <button type="button" class="qbtn" data-quality="media">Media</button>
-      <button type="button" class="qbtn" data-quality="alta">Alta</button>
-      <button type="button" class="qbtn" data-quality="ultra">Ultra HD</button>
-    </div>
-    <div class="controls">
-      <div><b>WASD / Flechas ↑↓←→</b> moverse</div><div><b>Ratón</b> cámara</div>
-      <div><b>Espacio</b> salto ×2</div><div><b>Shift</b> dash</div>
-      <div><b>E</b> Magnetic Rush</div><div><b>Ctrl</b> deslizarse</div>
-      <div><b>R</b> checkpoint</div><div><b>Esc</b> pausa</div>
-    </div>
-    <div id="menu-best"></div>
+<div id="menu"><div class="menu-inner">
+  <div class="kicker">CIUDAD NEÓN · MUNDO ABIERTO · ULTRA HD</div>
+  <h1>LAS AVENTURAS<span>DE BICHO</span></h1>
+  <p class="sub">Bicho recorre la ciudad de noche: calles mojadas, neones y tráfico.<br>Encuentra los huesos de cada barrio y vuelve a casa. Sin plataformas: a ras de suelo, como un perro de verdad.</p>
+  <button id="play">▶ &nbsp;JUGAR CON BICHO</button>
+  <div class="levels"><span>Barrio:</span>
+    <button type="button" class="lbtn" data-level="0">1 · Neón Centro</button>
+    <button type="button" class="lbtn" data-level="1">2 · Puerto Carmesí</button>
+    <button type="button" class="lbtn" data-level="2">3 · Barrio Violeta</button>
+    <button type="button" class="lbtn" data-level="3">4 · Aurora Cian</button>
+    <button type="button" class="lbtn" data-level="4">5 · Núcleo Solar</button>
   </div>
+  <div class="quality"><span>Calidad:</span>
+    <button type="button" class="qbtn" data-quality="media">Media</button>
+    <button type="button" class="qbtn" data-quality="alta">Alta</button>
+    <button type="button" class="qbtn" data-quality="ultra">Ultra HD</button>
+  </div>
+  <div class="controls">
+    <div><b>WASD / Flechas ↑↓←→</b> correr</div><div><b>Ratón</b> cámara</div>
+    <div><b>Shift</b> galopar</div><div><b>Espacio</b> saltito</div>
+    <div><b>E</b> olfatear hueso</div><div><b>B</b> ladrar</div>
+    <div><b>R</b> volver a casa</div><div><b>Esc</b> pausa</div>
+  </div>
+  <div id="menu-best"></div>
+</div></div>
+<div id="pause" class="hidden overlay"><h2>PAUSA</h2>
+  <button id="resume">Seguir</button><button id="restart">Reiniciar barrio</button><button id="pause-menu">Elegir barrio</button>
 </div>
-
-<div id="pause" class="hidden overlay">
-  <h2>PAUSA</h2>
-  <button id="resume">Seguir</button>
-  <button id="restart">Reiniciar nivel</button>
-</div>
-
 <div id="finish" class="hidden overlay">
-  <div class="kicker" id="finish-kicker">¡NIVEL COMPLETADO!</div>
-  <div id="rank">S</div>
-  <div id="finish-stats"></div>
-  <button id="next">▶ Nivel siguiente</button>
-  <button id="again">Repetir nivel</button>
-  <button id="to-menu">Elegir nivel</button>
+  <div class="kicker" id="finish-kicker">¡BARRIO COMPLETADO!</div><div id="rank">S</div><div id="finish-stats"></div>
+  <button id="next">▶ Barrio siguiente</button><button id="again">Repetir barrio</button><button id="to-menu">Elegir barrio</button>
 </div>
-
 <script src="lib/three.min.js"></script>
 <script src="js/juego.js"></script>
-</body>
-</html>
+</body></html>
