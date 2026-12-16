@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mundo Cartoon 3D — Explora y recoge los cristales</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:#87ceeb; }
+  #game-canvas { display:block; width:100%; height:100%; cursor:grab; }
+  #game-canvas:active { cursor:grabbing; }
+  .hud {
+    position:fixed; top:18px; left:18px; z-index:10;
+    background:rgba(255,255,255,.92); border:3px solid #222; border-radius:16px;
+    padding:12px 18px; box-shadow:0 6px 0 rgba(0,0,0,.25); user-select:none; pointer-events:none;
+  }
+  .hud .counter { font-size:26px; font-weight:800; color:#222; letter-spacing:.5px; }
+  .hud .counter span { color:#f5a623; }
+  .hud .hint { margin-top:4px; font-size:13px; font-weight:600; color:#555; line-height:1.5; }
+  .hud .hint b { color:#222; background:#ffe082; border:2px solid #222; border-radius:6px; padding:0 6px; }
+  #victory {
+    position:fixed; inset:0; z-index:20; display:none;
+    align-items:center; justify-content:center; background:rgba(30,60,110,.45);
+  }
+  #victory.show { display:flex; }
+  .victory-card {
+    background:#fff; border:4px solid #222; border-radius:24px; padding:36px 48px;
+    text-align:center; box-shadow:0 12px 0 rgba(0,0,0,.3); animation:pop .35s ease-out;
+  }
+  @keyframes pop { from{transform:scale(.7)} to{transform:scale(1)} }
+  .victory-card h1 { font-size:42px; color:#222; margin-bottom:8px; }
+  .victory-card p { font-size:18px; font-weight:600; color:#555; margin-bottom:22px; }
+  .victory-card button {
+    font-size:20px; font-weight:800; color:#222; background:#ffd93d;
+    border:3px solid #222; border-radius:14px; padding:12px 32px; cursor:pointer;
+    box-shadow:0 5px 0 #222; transition:transform .08s, box-shadow .08s;
+  }
+  .victory-card button:hover { transform:translateY(2px); box-shadow:0 3px 0 #222; }
+  .victory-card button:active { transform:translateY(5px); box-shadow:0 0 0 #222; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<div class="hud">
+  <div class="counter">💎 Objetos: <span id="count">0/6</span></div>
+  <div class="hint">
+    <b>W A S D</b> / flechas moverse · <b>Espacio</b> saltar · <b>Shift</b> correr<br>
+    Arrastra el ratón o <b>Q</b>/<b>E</b> para girar la cámara
+  </div>
+</div>
+
+<div id="victory">
+  <div class="victory-card">
+    <h1>🏆 ¡Victoria!</h1>
+    <p>Has recogido los 6 cristales dorados. ¡Eres un explorador legendario!</p>
+    <button id="restart">🔄 Jugar otra vez</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ============================================================
+   MUNDO CARTOON 3D — prototipo de exploración en mundo abierto
+   Cel-shading (MeshToonMaterial + contornos negros), Three.js
+   ============================================================ */
+
+// ---------- Renderer / Escena / Cámara ----------
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap; // sombras suaves
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);          // cielo azul claro
+scene.fog = new THREE.Fog(0xa8dcf0, 90, 260);          // niebla sutil en la distancia
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 600);
+
+// ---------- Luces ----------
+const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+sun.position.set(60, 90, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -90; sun.shadow.camera.right = 90;
+sun.shadow.camera.top = 90;   sun.shadow.camera.bottom = -90;
+sun.shadow.camera.near = 10;  sun.shadow.camera.far = 260;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+scene.add(sun.target);
+scene.add(new THREE.HemisphereLight(0xbfe8ff, 0x7ec850, 1.15)); // relleno cielo/suelo
+
+// ---------- Cel-shading: mapa de degradado por bandas ----------
+const gradientMap = new THREE.DataTexture(new Uint8Array([90, 150, 210, 255]), 4, 1, THREE.RedFormat);
+gradientMap.minFilter = THREE.NearestFilter;
+gradientMap.magFilter = THREE.NearestFilter;
+gradientMap.needsUpdate = true;
+
+function toon(color) {
+  return new THREE.MeshToonMaterial({ color, gradientMap });
+}
+
+// Contorno negro estilo dibujo animado: malla duplicada invertida
+const outlineMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a, side: THREE.BackSide });
+function addOutline(mesh, scale = 1.045) {
+  const outline = new THREE.Mesh(mesh.geometry, outlineMat);
+  outline.scale.setScalar(scale);
+  mesh.add(outline);
+  return mesh;
+}
+
+function box(w, h, d, color, x, y, z, outline = false) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toon(color));
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  if (outline) addOutline(m, 1.02);
+  scene.add(m);
+  return m;
+}
+function ball(r, color, x, y, z, outline = false) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), toon(color));
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  if (outline) addOutline(m);
+  scene.add(m);
+  return m;
+}
+
+// ---------- Colisiones: plataformas y rampas ----------
+// Cada sólido declara la altura de su cara superior sobre (x,z).
+const solids = [];   // {minX,maxX,minZ,maxZ, top}  o  rampa {minX,maxX,minZ,maxZ, axis:'x'|'z', h0,h1}
+const colliders = []; // cilindros sólidos {x,z,r} (troncos, rocas)
+
+function groundHeightAt(x, z) {
+  let h = 0; // suelo base de la pradera
+  for (const s of solids) {
+    if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
+    let top;
+    if (s.axis === 'x')      top = s.h0 + (s.h1 - s.h0) * ((x - s.minX) / (s.maxX - s.minX));
+    else if (s.axis === 'z') top = s.h0 + (s.h1 - s.h0) * ((z - s.minZ) / (s.maxZ - s.minZ));
+    else                     top = s.top;
+    if (top > h) h = top;
+  }
+  return h;
+}
+
+// Plataforma rocosa (caja) registrable como suelo
+function platform(w, h, d, color, x, z, baseY = 0) {
+  const m = box(w, h, d, color, x, baseY + h / 2, z, true);
+  solids.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, top: baseY + h });
+  return m;
+}
+// Rampa para subir (caja inclinada)
+function ramp(w, len, h0, h1, color, x, z, dir) {
+  // dir: 'x+' sube hacia +x, 'x-' hacia -x, 'z+' hacia +z, 'z-' hacia -z
+  const rise = h1 - h0;
+  const angle = Math.atan2(rise, len);
+  const geoLen = Math.hypot(len, rise);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(
+    dir.startsWith('x') ? geoLen : w, 0.6, dir.startsWith('z') ? geoLen : w), toon(color));
+  m.position.set(x, (h0 + h1) / 2 - 0.3, z);
+  if (dir === 'x+') m.rotation.z = angle;
+  if (dir === 'x-') m.rotation.z = -angle;
+  if (dir === 'z+') m.rotation.x = -angle;
+  if (dir === 'z-') m.rotation.x = angle;
+  m.castShadow = true; m.receiveShadow = true;
+  addOutline(m, 1.015);
+  scene.add(m);
+  const s = dir.startsWith('x')
+    ? { minX: x - len / 2, maxX: x + len / 2, minZ: z - w / 2, maxZ: z + w / 2, axis: 'x' }
+    : { minX: x - w / 2, maxX: x + w / 2, minZ: z - len / 2, maxZ: z + len / 2, axis: 'z' };
+  if (dir === 'x+' || dir === 'z+') { s.h0 = h0; s.h1 = h1; } else { s.h0 = h1; s.h1 = h0; }
+  solids.push(s);
+  return m;
+}
+
+// ---------- Terreno 300×300: pradera central ----------
+const WORLD = 300;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), toon(0x5ecb4e));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Manchas de hierba de otro tono para dar variedad
+for (let i = 0; i < 60; i++) {
+  const r = 4 + Math.random() * 9;
+  const patch = new THREE.Mesh(new THREE.CircleGeometry(r, 20),
+    toon(Math.random() > 0.5 ? 0x4fbc42 : 0x6fd95c));
+  patch.rotation.x = -Math.PI / 2;
+  patch.position.set((Math.random() - 0.5) * 280, 0.02, (Math.random() - 0.5) * 280);
+  patch.receiveShadow = true;
+  scene.add(patch);
+}
+
+// Camino de tierra que cruza la pradera (segmentos ligeramente girados)
+const pathMat = toon(0xd9a866);
+for (let i = 0; i < 26; i++) {
+  const t = i / 25;
+  const x = -120 + t * 240;
+  const z = Math.sin(t * Math.PI * 2.2) * 22;
+  const seg = new THREE.Mesh(new THREE.CircleGeometry(5.2, 18), pathMat);
+  seg.rotation.x = -Math.PI / 2;
+  seg.position.set(x, 0.04, z);
+  seg.receiveShadow = true;
+  scene.add(seg);
+}
+
+// Flores de colores repartidas por la pradera
+const flowerColors = [0xff5d8f, 0xffd93d, 0xffffff, 0xb388ff, 0xff8a5c];
+for (let i = 0; i < 140; i++) {
+  const x = (Math.random() - 0.5) * 270, z = (Math.random() - 0.5) * 270;
+  if (x > 55 && z < -20) continue; // no en la zona rocosa
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.55, 6), toon(0x2e9e3f));
+  stem.position.set(x, 0.27, z);
+  scene.add(stem);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8),
+    toon(flowerColors[i % flowerColors.length]));
+  head.position.set(x, 0.62, z);
+  head.castShadow = true;
+  scene.add(head);
+}
+
+// ---------- Bosque (oeste / noroeste): árboles estilizados ----------
+function tree(x, z, s = 1) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * s, 0.65 * s, 2.6 * s, 10), toon(0x8a5a33));
+  trunk.position.y = 1.3 * s;
+  trunk.castShadow = true; trunk.receiveShadow = true;
+  addOutline(trunk, 1.06);
+  g.add(trunk);
+  const greens = [0x2fae4e, 0x37c25a, 0x27a047];
+  if (Math.random() > 0.45) {
+    // Copa de esferas agrupadas
+    const blobs = [[0, 4.1, 0, 1.9], [-1.15, 3.3, 0.3, 1.25], [1.15, 3.4, -0.3, 1.3], [0.2, 3.2, 1.1, 1.1]];
+    blobs.forEach(([bx, by, bz, br], i) => {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(br * s, 20, 16), toon(greens[i % 3]));
+      b.position.set(bx * s, by * s, bz * s);
+      b.castShadow = true; b.receiveShadow = true;
+      addOutline(b);
+      g.add(b);
+    });
+  } else {
+    // Pino de conos agrupados
+    [[2.0, 3.4], [1.55, 4.7], [1.05, 5.9]].forEach(([r, y], i) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r * s, 2.4 * s, 14), toon(greens[i % 3]));
+      cone.position.y = y * s;
+      cone.castShadow = true; cone.receiveShadow = true;
+      addOutline(cone, 1.03);
+      g.add(cone);
+    });
+  }
+  g.position.set(x, 0, z);
+  g.rotation.y = Math.random() * Math.PI * 2;
+  scene.add(g);
+  colliders.push({ x, z, r: 0.85 * s });
+}
+
+for (let i = 0; i < 70; i++) {
+  // Bosque denso al oeste, algunos árboles sueltos por la pradera
+  const inForest = i < 52;
+  const x = inForest ? -135 + Math.random() * 85 : (Math.random() - 0.5) * 240;
+  const z = inForest ? -130 + Math.random() * 240 : (Math.random() - 0.5) * 240;
+  if (Math.abs(x) < 18 && Math.abs(z) < 18) continue;      // claro central
+  if (x > 50 && z < -15) continue;                          // zona rocosa
+  tree(x, z, 0.85 + Math.random() * 0.7);
+}
+
+// Arbustos redonditos
+for (let i = 0; i < 36; i++) {
+  const x = (Math.random() - 0.5) * 260, z = (Math.random() - 0.5) * 260;
+  if (x > 55 && z < -20) continue;
+  ball(0.7 + Math.random() * 0.6, 0x35b558, x, 0.55, z, true);
+}
+
+// ---------- Zona rocosa elevada (este) con rampas ----------
+const ROCK = 0x9aa3b2, ROCK_DARK = 0x7d8798, ROCK_TOP = 0xb8c0cf;
+// Meseta principal escalonada
+platform(46, 3, 40, ROCK, 95, -70);            // nivel 1 (top y=3)
+platform(34, 3, 30, ROCK_DARK, 103, -75, 3);   // nivel 2 (top y=6)
+platform(22, 3, 20, ROCK, 110, -80, 6);        // nivel 3 (top y=9)
+platform(12, 2.5, 12, ROCK_TOP, 112, -82, 9);  // cima (top y=11.5)
+// Rampas para subir cada nivel
+ramp(9, 16, 0, 3, ROCK_TOP, 64, -70, 'x+');    // suelo -> nivel 1 (56→72)
+ramp(8, 14, 3, 6, ROCK_TOP, 79, -75, 'x+');    // nivel 1 -> nivel 2 (72→86)
+ramp(8, 12, 6, 9, ROCK_TOP, 93, -80, 'x+');    // nivel 2 -> nivel 3 (87→99)
+// Peldaños finales a la cima (requieren saltar)
+platform(5, 1.2, 5, ROCK_DARK, 102, -82, 9);   // top y=10.2
+// Rocas decorativas (dodecaedros) con colisión
+for (let i = 0; i < 26; i++) {
+  const x = 55 + Math.random() * 85, z = -125 + Math.random() * 95;
+  const r = 0.8 + Math.random() * 1.8;
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), toon(i % 2 ? ROCK : ROCK_DARK));
+  rock.position.set(x, groundHeightAt(x, z) + r * 0.55, z);
+  rock.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+  rock.castShadow = true; rock.receiveShadow = true;
+  addOutline(rock, 1.03);
+  scene.add(rock);
+  if (r > 1.3) colliders.push({ x, z, r: r * 0.9 });
+}
+// Montañas de fondo en el borde del mundo
+for (let i = 0; i < 14; i++) {
+  const a = (i / 14) * Math.PI * 2;
+  const x = Math.cos(a) * 215, z = Math.sin(a) * 215;
+  const h = 42 + Math.random() * 30;
+  const m = new THREE.Mesh(new THREE.ConeGeometry(34 + Math.random() * 16, h, 7), toon(0x8fb8d8));
+  m.position.set(x, h / 2 - 2, z);
+  scene.add(m);
+  const snow = new THREE.Mesh(new THREE.ConeGeometry(11, h * 0.32, 7), toon(0xffffff));
+  snow.position.set(x, h - h * 0.16 - 2, z);
+  scene.add(snow);
+}
+
+// ---------- Nubes blancas flotando lentamente ----------
+const clouds = [];
+function cloud(x, y, z, s) {
+  const g = new THREE.Group();
+  [[0, 0, 0, 3.2], [-3, -0.4, 0.4, 2.2], [3, -0.3, -0.3, 2.4], [0.8, 0.9, 0.6, 2.0]].forEach(([bx, by, bz, br]) => {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(br, 18, 14), toon(0xffffff));
+    b.position.set(bx, by, bz);
+    b.scale.y = 0.62;
+    g.add(b);
+  });
+  g.position.set(x, y, z);
+  g.scale.setScalar(s);
+  scene.add(g);
+  clouds.push(g);
+}
+for (let i = 0; i < 16; i++) {
+  cloud((Math.random() - 0.5) * 320, 42 + Math.random() * 22, (Math.random() - 0.5) * 320,
+    0.9 + Math.random() * 1.1);
+}
+
+// ---------- Personaje simpático (formas básicas) ----------
+const player = new THREE.Group();          // posición = pies del personaje
+const body = new THREE.Group();            // rebote / inclinación
+player.add(body);
+scene.add(player);
+
+const SKIN = 0xffd9b3, SUIT = 0x14b8c4, SUIT_DARK = 0x0e8f9c;
+// Cuerpo: cápsula
+const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 0.75, 8, 20), toon(SUIT));
+torso.position.y = 1.05;
+torso.castShadow = true;
+addOutline(torso);
+body.add(torso);
+// Barriga
+const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), toon(0xe8fbff));
+belly.position.set(0, 0.92, 0.3);
+belly.scale.set(0.85, 1.05, 0.62);
+body.add(belly);
+// Cabeza: esfera
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.58, 26, 20), toon(SKIN));
+head.position.y = 2.05;
+head.castShadow = true;
+addOutline(head);
+body.add(head);
+// Gorro con pompón
+const hat = new THREE.Mesh(new THREE.ConeGeometry(0.6, 0.85, 20), toon(0xff5d5d));
+hat.position.y = 2.62;
+hat.rotation.z = 0.12;
+hat.castShadow = true;
+addOutline(hat, 1.03);
+body.add(hat);
+const pompom = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), toon(0xffffff));
+pompom.position.set(0.1, 3.05, 0);
+pompom.castShadow = true;
+body.add(pompom);
+// Ojos expresivos
+[-0.21, 0.21].forEach(ex => {
+  const white = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), toon(0xffffff));
+  white.position.set(ex, 2.14, 0.5);
+  body.add(white);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0x1a1a1a }));
+  pupil.position.set(ex, 2.15, 0.62);
+  body.add(pupil);
+  const spark = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  spark.position.set(ex + 0.03, 2.2, 0.68);
+  body.add(spark);
+});
+// Mejillas sonrosadas y sonrisa
+[-0.36, 0.36].forEach(cx => {
+  const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), toon(0xffa8b8));
+  cheek.position.set(cx, 1.92, 0.46);
+  cheek.scale.z = 0.45;
+  body.add(cheek);
+});
+const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 16, Math.PI),
+  new THREE.MeshBasicMaterial({ color: 0x7a3b2e }));
+mouth.position.set(0, 1.9, 0.54);
+mouth.rotation.z = Math.PI;
+body.add(mouth);
+// Brazos (cápsulas) que se balancean
+const arms = [];
+[-1, 1].forEach(side => {
+  const pivot = new THREE.Group();
+  pivot.position.set(side * 0.58, 1.42, 0);
+  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.5, 6, 14), toon(SUIT_DARK));
+  arm.position.y = -0.36;
+  arm.castShadow = true;
+  addOutline(arm, 1.06);
+  pivot.add(arm);
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), toon(SKIN));
+  hand.position.y = -0.78;
+  pivot.add(hand);
+  pivot.rotation.z = side * 0.25;
+  body.add(pivot);
+  arms.push(pivot);
+});
+// Pies
+const feet = [];
+[-1, 1].forEach(side => {
+  const foot = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), toon(0xff8a3d));
+  foot.position.set(side * 0.27, 0.16, 0.08);
+  foot.scale.set(0.9, 0.65, 1.35);
+  foot.castShadow = true;
+  addOutline(foot, 1.05);
+  body.add(foot);
+  feet.push(foot);
+});
+
+// ---------- Cristales dorados gigantes ----------
+const crystals = [];
+function crystal(x, z, baseY) {
+  const g = new THREE.Group();
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), toon(0xffc21c));
+  gem.scale.y = 1.55;
+  gem.castShadow = true;
+  addOutline(gem, 1.05);
+  g.add(gem);
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), toon(0xffe98a));
+  core.scale.y = 1.55;
+  g.add(core);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.09, 10, 32), toon(0xff8a3d));
+  ring.rotation.x = Math.PI / 2.4;
+  g.add(ring);
+  g.position.set(x, baseY + 2.1, z);
+  scene.add(g);
+  crystals.push({ group: g, baseY: baseY + 2.1, taken: false, phase: Math.random() * Math.PI * 2 });
+}
+// 2 fáciles en la pradera, 1 en el bosque, 3 en lo alto de las rocas
+crystal(14, 20, 0);
+crystal(-26, -34, 0);
+crystal(-88, 42, 0);
+crystal(95, -58, 3);     // nivel 1 rocoso
+crystal(100, -68, 6);    // nivel 2 rocoso
+crystal(112, -82, 11.5); // cima: rampas + salto final
+
+// ---------- Estado del juego ----------
+const START = new THREE.Vector3(0, 0, 10);
+const pos = START.clone();
+let vy = 0, grounded = true, heading = Math.PI; // mirando hacia -z al empezar
+let collected = 0;
+const countEl = document.getElementById('count');
+const victoryEl = document.getElementById('victory');
+
+document.getElementById('restart').addEventListener('click', () => {
+  collected = 0;
+  countEl.textContent = '0/6';
+  crystals.forEach(c => { c.taken = false; c.group.visible = true; });
+  pos.copy(START); vy = 0;
+  victoryEl.classList.remove('show');
+});
+
+// ---------- Controles ----------
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// Cámara orbital: arrastrar ratón + Q/E
+let camYaw = 0, camPitch = 0.42;
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('pointerup', () => { dragging = false; });
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  camYaw -= (e.clientX - lastX) * 0.005;
+  camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - lastY) * 0.004, 0.08, 1.25);
+  lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener('wheel', e => {
+  camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.02, 7, 30);
+}, { passive: true });
+let camDist = 15;
+const camTarget = new THREE.Vector3().copy(START);
+
+// ---------- Bucle principal ----------
+const clock = new THREE.Clock();
+let walkCycle = 0;
+
+function angleLerp(a, b, t) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  // --- Entrada de movimiento (relativa a la cámara) ---
+  let ix = 0, iz = 0;
+  if (keys.KeyW || keys.ArrowUp) iz += 1;
+  if (keys.KeyS || keys.ArrowDown) iz -= 1;
+  if (keys.KeyA || keys.ArrowLeft) ix -= 1;
+  if (keys.KeyD || keys.ArrowRight) ix += 1;
+  if (keys.KeyQ) camYaw += dt * 1.9;
+  if (keys.KeyE) camYaw -= dt * 1.9;
+
+  const prevX = pos.x, prevZ = pos.z, prevY = pos.y;
+  const moving = ix !== 0 || iz !== 0;
+  const running = keys.ShiftLeft || keys.ShiftRight;
+  const speed = running ? 17 : 9.5;
+
+  if (moving) {
+    const len = Math.hypot(ix, iz);
+    ix /= len; iz /= len;
+    // Dirección en el mundo según el yaw de la cámara
+    const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
+    const wx = ix * cos - iz * sin;
+    const wz = -ix * sin - iz * cos;
+    pos.x += wx * speed * dt;
+    pos.z += wz * speed * dt;
+    // Rotación suave hacia la dirección de marcha
+    heading = angleLerp(heading, Math.atan2(wx, wz), Math.min(1, dt * 10));
+    walkCycle += dt * (running ? 13 : 9);
+  }
+
+  // Límites del mundo
+  pos.x = THREE.MathUtils.clamp(pos.x, -WORLD / 2 + 3, WORLD / 2 - 3);
+  pos.z = THREE.MathUtils.clamp(pos.z, -WORLD / 2 + 3, WORLD / 2 - 3);
+
+  // Colisión con troncos/rocas (empujar fuera del cilindro)
+  for (const c of colliders) {
+    const dx = pos.x - c.x, dz = pos.z - c.z;
+    const d2 = dx * dx + dz * dz, rr = c.r + 0.55;
+    if (d2 < rr * rr && d2 > 0.0001 && pos.y < 2.2) {
+      const d = Math.sqrt(d2);
+      pos.x = c.x + (dx / d) * rr;
+      pos.z = c.z + (dz / d) * rr;
+    }
+  }
+
+  // --- Gravedad, salto y detección de suelo/plataformas ---
+  let groundH = groundHeightAt(pos.x, pos.z);
+  // Pared: no se puede trepar un acantilado ni atravesar una plataforma por el lateral
+  if (groundH > prevY + 0.65 && pos.y < groundH - 0.25) {
+    pos.x = prevX; pos.z = prevZ;
+    groundH = groundHeightAt(pos.x, pos.z);
+  }
+  if (grounded && keys.Space) { vy = 11.5; grounded = false; }
+  if (!grounded) {
+    vy -= 30 * dt;
+    pos.y += vy * dt;
+    if (pos.y <= groundH) { pos.y = groundH; vy = 0; grounded = true; }
+  } else {
+    // Pegado al suelo: sube rampas/escalones bajos, cae por bordes altos
+    if (groundH >= pos.y - 0.55) pos.y = groundH;
+    else { grounded = false; vy = 0; }
+  }
+
+  // --- Animación del personaje: rebote, balanceo, inclinación ---
+  player.position.copy(pos);
+  player.rotation.y = heading;
+  const bounce = moving && grounded ? Math.abs(Math.sin(walkCycle)) * 0.22 : 0;
+  body.position.y = bounce + Math.sin(t * 2.2) * 0.03; // respiración en reposo
+  body.rotation.x = moving ? (running ? 0.22 : 0.13) : 0;
+  body.scale.set(1, grounded ? 1 : 1.06, 1); // se estira un poco en el aire
+  arms[0].rotation.x = moving ? Math.sin(walkCycle) * 0.85 : Math.sin(t * 2.2) * 0.07;
+  arms[1].rotation.x = moving ? -Math.sin(walkCycle) * 0.85 : -Math.sin(t * 2.2) * 0.07;
+  feet[0].position.z = 0.08 + (moving ? Math.sin(walkCycle) * 0.34 : 0);
+  feet[1].position.z = 0.08 - (moving ? Math.sin(walkCycle) * 0.34 : 0);
+
+  // --- Cristales: giran, flotan y se recogen ---
+  for (const c of crystals) {
+    if (c.taken) continue;
+    c.group.rotation.y += dt * 1.8;
+    c.group.position.y = c.baseY + Math.sin(t * 2 + c.phase) * 0.35;
+    const dx = pos.x - c.group.position.x;
+    const dz = pos.z - c.group.position.z;
+    const dy = (pos.y + 1.4) - c.group.position.y;
+    if (dx * dx + dz * dz < 3.2 && Math.abs(dy) < 2.4) {
+      c.taken = true;
+      c.group.visible = false;
+      collected++;
+      countEl.textContent = collected + '/6';
+      if (collected >= 6) victoryEl.classList.add('show');
+    }
+  }
+
+  // --- Nubes a la deriva ---
+  for (const cl of clouds) {
+    cl.position.x += dt * 1.6;
+    if (cl.position.x > 190) cl.position.x = -190;
+  }
+
+  // --- Cámara en tercera persona suave desde atrás ---
+  camTarget.lerp(new THREE.Vector3(pos.x, pos.y + 2.2, pos.z), Math.min(1, dt * 6));
+  const cx = camTarget.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+  const cy = camTarget.y + Math.sin(camPitch) * camDist;
+  const cz = camTarget.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+  camera.position.lerp(new THREE.Vector3(cx, Math.max(cy, groundHeightAt(cx, cz) + 1.2), cz),
+    Math.min(1, dt * 8));
+  camera.lookAt(camTarget);
+
+  // La sombra del sol sigue al jugador para que siempre se vea nítida
+  sun.position.set(pos.x + 60, 90, pos.z + 40);
+  sun.target.position.copy(pos);
+
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
