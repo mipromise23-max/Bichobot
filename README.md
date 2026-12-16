@@ -1,6 +1,20 @@
-# BICHOBOT — SKYBREAK
+# Las Aventuras de Bicho
 
-Videojuego de plataformas 3D en el navegador: un robot de hilo con sombrero escapa de una instalación industrial flotante sobre un océano de nubes. Hecho con Three.js y JavaScript, todo generado por código (escenario, personaje, efectos y sonido). Sin internet: Three.js va incluido en `lib/`.
+Videojuego de plataformas 3D en el navegador protagonizado por **Bicho**, un American Staffordshire Terrier de cabeza y pecho blancos, un solo parche marrón en el ojo izquierdo, orejas grandes levantadas, cuerpo marrón atigrado, patitas delanteras blancas y hocico blanco con motitas rosas. Bicho escapa de instalaciones flotantes futuristas sobre un océano de nubes. Hecho con Three.js y JavaScript, todo generado por código (escenarios, personaje, texturas, efectos y sonido). Sin internet: Three.js va incluido en `lib/`.
+
+## Niveles
+
+5 niveles con temas futuristas distintos. Al completar uno se desbloquea el siguiente; el progreso y el récord de cada nivel se guardan en el navegador (`localStorage`).
+
+1. **Skybreak** — la instalación original sobre las nubes.
+2. **Neón Carmesí** — atardecer magenta con cintas y plataformas que caen.
+3. **Abismo Violeta** — noche violeta, pasarelas estrechas y ventiladores.
+4. **Aurora Cian** — aurora verde-azulada con anclajes magnéticos encadenados.
+5. **Núcleo Solar** — el núcleo dorado: todo lo aprendido, más rápido.
+
+## Calidad gráfica
+
+Selector en la pantalla inicial: **Media / Alta / Ultra HD** (Ultra HD por defecto: mayor resolución de render, antialias, sombras de 4096, texturas procedurales de 1024 y más partículas). Si en tu Mac va a tirones, baja a Alta o Media.
 
 ## Jugar en Mac (descargable)
 
@@ -13,7 +27,7 @@ Videojuego de plataformas 3D en el navegador: un robot de hilo con sombrero esca
 
 | Tecla | Acción |
 |---|---|
-| WASD | Moverse |
+| WASD o flechas ↑↓←→ | Moverse |
 | Ratón | Cámara (clic en el juego para capturarlo) |
 | Espacio | Salto y doble salto (altura variable) |
 | Shift | Dash aéreo |
@@ -22,7 +36,11 @@ Videojuego de plataformas 3D en el navegador: un robot de hilo con sombrero esca
 | R | Volver al último checkpoint |
 | Escape | Pausa |
 
-Encadena anclajes magnéticos, dash y doble salto sin tocar el suelo para subir el combo. Recoge orbes, bate tu récord y consigue la clasificación **S**.
+Encadena anclajes magnéticos, dash y doble salto sin tocar el suelo para subir el combo. Recoge orbes, bate tu récord de cada nivel y consigue la clasificación **S**.
+
+## Pruebas
+
+`node tests/test-colisiones.js` carga el juego sin navegador y simula la física real: caída a máxima velocidad sobre cada suelo de los 5 niveles, costados sólidos, plataformas móviles que arrastran a Bicho, inclinadas, cintas, ventilador, rebote y flechas.
 
 ## Editar en VS Code
 

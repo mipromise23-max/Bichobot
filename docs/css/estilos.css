@@ -1,5 +1,5 @@
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#0b1626;font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;color:#fff}
+html,body{width:100%;height:100%;overflow:hidden;background:#070b1e;font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;color:#fff}
 #game,#game canvas{position:fixed;inset:0;display:block}
 .hidden{display:none!important}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
@@ -30,3 +30,46 @@ button:hover{transform:scale(1.06)}
 .overlay h2{font-size:54px;font-weight:900;letter-spacing:4px}
 #rank{font-size:150px;font-weight:900;line-height:1;color:#ffd23f;text-shadow:0 0 60px rgba(255,210,63,.75)}
 #finish-stats{font-size:20px;line-height:1.7;text-align:center;font-weight:600}
+
+/* --- Capa futurista / Ultra HD --- */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:4;
+  background:
+    radial-gradient(ellipse at center,transparent 52%,rgba(20,0,60,.38) 100%),
+    linear-gradient(180deg,rgba(0,240,255,.05),transparent 18%,transparent 82%,rgba(255,0,200,.05));
+  mix-blend-mode:screen}
+#menu{background:
+  radial-gradient(ellipse 70% 55% at 50% 42%,rgba(0,229,255,.16),transparent 65%),
+  linear-gradient(180deg,rgba(5,4,32,.18),rgba(10,2,38,.66))}
+.menu-inner{border:1px solid rgba(63,242,221,.35);border-radius:28px;
+  background:linear-gradient(165deg,rgba(8,18,48,.55),rgba(24,4,54,.45));
+  box-shadow:0 0 0 1px rgba(255,255,255,.06) inset,0 24px 80px rgba(0,0,20,.55),0 0 90px rgba(0,229,255,.18);
+  backdrop-filter:blur(7px)}
+h1{background:linear-gradient(180deg,#fff 25%,#aef7ff 55%,#22c8ff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 26px rgba(0,200,255,.45))}
+h1 span{display:block;font-size:.42em;letter-spacing:.34em;margin-top:6px;
+  background:linear-gradient(90deg,#ff7a1a,#ffd23f,#ff3df2);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.kicker{text-shadow:0 0 18px rgba(63,242,221,.9)}
+.quality{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:20px;font-weight:800;letter-spacing:1px}
+.quality span{opacity:.9}
+button.qbtn{font-size:14px;padding:9px 18px;letter-spacing:1px;
+  background:rgba(10,24,56,.75);border:1px solid rgba(63,242,221,.55);
+  box-shadow:0 0 18px rgba(0,229,255,.15)}
+button.qbtn.active{background:linear-gradient(180deg,#19e3ff,#0077ff);color:#fff;
+  box-shadow:0 0 26px rgba(0,200,255,.75)}
+.controls b{text-shadow:0 0 12px rgba(63,242,221,.8)}
+#toast{text-shadow:0 0 18px rgba(0,229,255,.8),0 3px 14px rgba(0,0,0,.7)}
+
+.levels{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;
+  margin-top:22px;font-weight:800;letter-spacing:1px}
+button.lbtn{font-size:14px;padding:10px 16px;letter-spacing:.5px;
+  background:rgba(10,24,56,.75);border:1px solid rgba(255,163,63,.6);
+  box-shadow:0 0 16px rgba(255,122,26,.16)}
+button.lbtn.active{background:linear-gradient(180deg,#ffa53f,#ff5e1a);
+  box-shadow:0 0 26px rgba(255,122,26,.8)}
+button.lbtn.locked{opacity:.38;filter:grayscale(.7);cursor:not-allowed}
+button.lbtn.done{border-color:rgba(63,242,221,.9)}
+#finish button{font-size:20px;padding:13px 42px}
+#next{background:linear-gradient(180deg,#19e3ff,#0077ff);box-shadow:0 10px 34px rgba(0,170,255,.55)}
+h1{font-size:72px}

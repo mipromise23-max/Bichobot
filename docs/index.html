@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BICHOBOT — SKYBREAK</title>
+<title>Las Aventuras de Bicho — Ultra HD</title>
 <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
 <div id="game"></div>
+<div id="fx"></div>
 
 <div id="hud" class="hidden">
   <div id="hud-left">
@@ -26,12 +27,26 @@
 
 <div id="menu">
   <div class="menu-inner">
-    <div class="kicker">INSTALACIÓN SKYBREAK · COLAPSO ENERGÉTICO</div>
-    <h1>BICHO<span>BOT</span></h1>
-    <p class="sub">Escapa de la instalación flotante sobre el océano de nubes.<br>Salta, deslízate y encadena impulsos magnéticos sin tocar el suelo.</p>
-    <button id="play">▶ &nbsp;JUGAR</button>
+    <div class="kicker">INSTALACIÓN SKYBREAK · COLAPSO ENERGÉTICO · ULTRA HD</div>
+    <h1>LAS AVENTURAS<span>DE BICHO</span></h1>
+    <p class="sub">Bicho escapa de las instalaciones flotantes sobre el océano de nubes.<br>5 niveles futuristas: corre, salta, deslízate y encadena impulsos magnéticos.</p>
+    <button id="play">▶ &nbsp;JUGAR CON BICHO</button>
+    <div class="levels" role="group" aria-label="Selector de nivel">
+      <span>Nivel:</span>
+      <button type="button" class="lbtn" data-level="0">1 · Skybreak</button>
+      <button type="button" class="lbtn" data-level="1">2 · Neón Carmesí</button>
+      <button type="button" class="lbtn" data-level="2">3 · Abismo Violeta</button>
+      <button type="button" class="lbtn" data-level="3">4 · Aurora Cian</button>
+      <button type="button" class="lbtn" data-level="4">5 · Núcleo Solar</button>
+    </div>
+    <div class="quality" role="group" aria-label="Calidad gráfica">
+      <span>Calidad:</span>
+      <button type="button" class="qbtn" data-quality="media">Media</button>
+      <button type="button" class="qbtn" data-quality="alta">Alta</button>
+      <button type="button" class="qbtn" data-quality="ultra">Ultra HD</button>
+    </div>
     <div class="controls">
-      <div><b>WASD</b> moverse</div><div><b>Ratón</b> cámara</div>
+      <div><b>WASD / Flechas ↑↓←→</b> moverse</div><div><b>Ratón</b> cámara</div>
       <div><b>Espacio</b> salto ×2</div><div><b>Shift</b> dash</div>
       <div><b>E</b> Magnetic Rush</div><div><b>Ctrl</b> deslizarse</div>
       <div><b>R</b> checkpoint</div><div><b>Esc</b> pausa</div>
@@ -47,10 +62,12 @@
 </div>
 
 <div id="finish" class="hidden overlay">
-  <div class="kicker">¡EVACUACIÓN COMPLETADA!</div>
+  <div class="kicker" id="finish-kicker">¡NIVEL COMPLETADO!</div>
   <div id="rank">S</div>
   <div id="finish-stats"></div>
-  <button id="again">Jugar otra vez</button>
+  <button id="next">▶ Nivel siguiente</button>
+  <button id="again">Repetir nivel</button>
+  <button id="to-menu">Elegir nivel</button>
 </div>
 
 <script src="lib/three.min.js"></script>
