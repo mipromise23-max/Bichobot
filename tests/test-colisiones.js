@@ -35,7 +35,8 @@ vm.runInContext(src+`
  getBerryBushes:()=>berryBushes,getTallGrass:()=>tallGrassSpots,
  getMission:()=>mission,startMission,MISSION_DEFS,interact,jump,animateDog,
  getState:()=>state,setState:v=>{state=v;},applyQuality,getQuality:()=>qualityName,
- getRewards:()=>totalRewards,homePos,completeMission,
+ getRewards:()=>totalRewards,homePos,completeMission,tryBite,nearestPerson,
+ getBiteCount:()=>biteCount,getBiteAnim:()=>biteAnimT,updateNPC,
  setCamYaw:v=>{camYaw=v;},setElapsed:v=>{elapsed=v;},dog,dogParts,scene,MAT};`,sandbox);
 const T=sandbox.__T;T.setState('playing');
 let failures=0;
@@ -145,6 +146,69 @@ check('bayas completadas',!T.getMission());
 const bone=T.getBones().find(x=>!x.taken);
 place(bone.x,bone.z);sim(0.3);
 check('hueso recogido al pasar',bone.taken);
+
+
+// vecinos reales articulados
+const people=T.getNPCs().filter(n=>n.kind!=='diva');
+check('4 personas + Diva',people.length===4);
+people.forEach(n=>{
+ let meshes=0;n.group.traverse(o=>{if(o.isMesh)meshes++;});
+ check('persona detallada '+n.name,meshes>75,meshes+' piezas');
+ check('articulaciones '+n.name,!!n.parts&&n.parts.arms.length===2&&n.parts.legs.length===2&&
+  n.parts.arms.every(a=>a.shoulder&&a.elbow&&a.hand)&&
+  n.parts.legs.every(l=>l.hip&&l.knee&&l.foot)&&!!n.parts.head&&!!n.parts.mouth);
+ check('bocadillo ¡Ay! oculto '+n.name,!!n.bubble&&n.bubble.visible===false);
+});
+const skins=new Set(people.map(n=>n.parts.profile.skin));
+const hairs=new Set(people.map(n=>n.parts.profile.hairStyle));
+check('tonos de piel y peinados variados',skins.size===4&&hairs.size===4,
+ [...hairs].join(','));
+// andar articulado: las piernas se mueven al pasear
+const walker=people[0];walker.mode='walk';walker.idleT=0;
+walker.targetX=walker.group.position.x+8;walker.targetZ=walker.group.position.z;
+const hipBefore=walker.parts.legs[0].hip.rotation.x;sim(1.2);
+check('andar con piernas/brazos articulados',
+ Math.abs(walker.parts.legs[0].hip.rotation.x-hipBefore)>0.05&&walker.speedNow>0.5,
+ 'vel='+walker.speedNow.toFixed(2));
+
+// mordida traviesa: cerca de una persona
+const victim=people[1];
+victim.mode='walk';victim.idleT=5;victim.biteCd=0;
+place(victim.group.position.x+1.4,victim.group.position.z);
+const bitesBefore=T.getBiteCount();
+check('F muerde a persona cercana',T.tryBite()===true);
+sim(0.35);
+check('mordida cuenta y bocadillo ¡Ay!',T.getBiteCount()===bitesBefore+1&&victim.bubble.visible===true,
+ 'mordidas='+T.getBiteCount());
+check('persona se sobresalta y huye',victim.mode==='flee'&&victim.startleT>0);
+const fleeStart={x:victim.group.position.x,z:victim.group.position.z};
+sim(1.6);
+const fled=Math.hypot(victim.group.position.x-fleeStart.x,victim.group.position.z-fleeStart.z);
+check('sale corriendo varios metros',fled>3.5,'huyó '+fled.toFixed(1)+' m');
+check('brazos arriba al huir',Math.abs(victim.parts.arms[0].shoulder.rotation.z)>1.2,
+ 'rotZ='+victim.parts.arms[0].shoulder.rotation.z.toFixed(2));
+sim(9);
+check('vuelve a pasear tras la mordida',victim.mode==='walk'||victim.idleT>0,'modo='+victim.mode);
+check('bocadillo se oculta',victim.bubble.visible===false);
+
+// mordida al aire no cuenta; Diva no se muerde
+place(0,-80);const b2=T.getBiteCount();sim(1); // deja pasar el cooldown
+check('mordida al aire no cuenta',T.tryBite()===false);
+sim(0.6);check('contador intacto sin persona',T.getBiteCount()===b2);
+const diva=T.getNPCs().find(n=>n.kind==='diva');
+place(diva.group.position.x+1.2,diva.group.position.z);sim(1);
+T.tryBite();sim(0.6);
+check('a Diva no se le muerde',T.getBiteCount()===b2&&diva.mode!=='flee');
+
+// morder no rompe la misión activa
+T.startMission(T.MISSION_DEFS[0]);
+const victim2=people[2];victim2.mode='walk';victim2.idleT=5;victim2.biteCd=0;
+place(victim2.group.position.x+1.3,victim2.group.position.z);sim(1);
+T.tryBite();sim(0.5);
+check('misión sigue activa tras morder',!!T.getMission()&&T.getMission().def.id==='entrega');
+place(T.getMission().target.x,T.getMission().target.z);sim(0.2);
+place(T.getMission().target.x,T.getMission().target.z);sim(0.2);
+check('misión se completa igual',!T.getMission());
 
 // cada zona carga
 for(let i=0;i<5;i++){T.loadLevel(i);T.setState('playing');

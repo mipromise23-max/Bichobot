@@ -20,11 +20,11 @@ const WORLD=96;
 const ROADS=[-72,-36,0,36,72]; // caminos de tierra
 
 let state='menu',currentLevel=0,qualityName='ultra';
-let unlockedLevels=1,completedLevels={},bestTimes={},totalRewards=0;
+let unlockedLevels=1,completedLevels={},bestTimes={},totalRewards=0,biteCount=0;
 try{const s=JSON.parse(localStorage.getItem('bicho-pueblo')||'{}');
- unlockedLevels=s.unlocked||1;completedLevels=s.completed||{};bestTimes=s.best||{};totalRewards=s.rewards||0;}catch(e){}
+ unlockedLevels=s.unlocked||1;completedLevels=s.completed||{};bestTimes=s.best||{};totalRewards=s.rewards||0;biteCount=s.bites||0;}catch(e){}
 function saveProgress(){try{localStorage.setItem('bicho-pueblo',JSON.stringify(
- {unlocked:unlockedLevels,completed:completedLevels,best:bestTimes,rewards:totalRewards}));}catch(e){}}
+ {unlocked:unlockedLevels,completed:completedLevels,best:bestTimes,rewards:totalRewards,bites:biteCount}));}catch(e){}}
 
 // ---------- Renderer / escena (día soleado) ----------
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -170,6 +170,50 @@ function signTexture(text,color){
   g.fillStyle=color;g.fillRect(26,h-26,w-52,10);
  });
 }
+
+const clothTexCache={};
+function clothTexture(base,accent,pattern){
+ const key=base+'|'+accent+'|'+pattern;
+ if(clothTexCache[key])return clothTexCache[key];
+ const t=canvasTex(256,256,(g,w,h)=>{
+  g.fillStyle=base;g.fillRect(0,0,w,h);
+  if(pattern==='stripes'){g.fillStyle=accent;
+   for(let y=8;y<h;y+=42)g.fillRect(0,y,w,15);}
+  else if(pattern==='checks'){g.fillStyle=accent;g.globalAlpha=0.5;
+   for(let x=0;x<w;x+=42)g.fillRect(x,0,17,h);
+   for(let y=0;y<h;y+=42)g.fillRect(0,y,w,17);g.globalAlpha=1;}
+  else if(pattern==='dots'){g.fillStyle=accent;
+   for(let y=18;y<h;y+=44)for(let x=18;x<w;x+=44){
+    g.beginPath();g.arc(x+(y%88?11:0),y,7,0,TAU);g.fill();}}
+  else if(pattern==='denim'){
+   for(let i=0;i<9000;i++){g.fillStyle=i%2?'rgba(255,255,255,.13)':'rgba(0,0,0,.18)';
+    g.fillRect(rndTex()*w,rndTex()*h,2,5);}
+   g.strokeStyle=accent;g.lineWidth=3;g.setLineDash([8,6]);
+   g.beginPath();g.moveTo(18,0);g.lineTo(18,h);g.moveTo(w-18,0);g.lineTo(w-18,h);g.stroke();
+   g.setLineDash([]);
+  }
+  for(let i=0;i<2600;i++){g.fillStyle='rgba(255,255,255,.10)';
+   g.fillRect(rndTex()*w,rndTex()*h,2,2);}
+ },2,2);
+ clothTexCache[key]=t;return t;
+}
+function speechTexture(){
+ return canvasTex(384,224,(g,w,h)=>{
+  g.clearRect(0,0,w,h);
+  g.fillStyle='rgba(255,255,255,.97)';
+  g.strokeStyle='#274b16';g.lineWidth=9;
+  g.beginPath();
+  if(g.roundRect)g.roundRect(18,16,w-36,h-78,48);else g.rect(18,16,w-36,h-78);
+  g.fill();g.stroke();
+  g.beginPath();g.moveTo(w/2-34,h-70);g.lineTo(w/2+6,h-12);g.lineTo(w/2+48,h-70);
+  g.closePath();g.fillStyle='rgba(255,255,255,.97)';g.fill();
+  g.strokeStyle='#274b16';g.lineWidth=8;
+  g.beginPath();g.moveTo(w/2-34,h-68);g.lineTo(w/2+6,h-12);g.lineTo(w/2+48,h-68);g.stroke();
+  g.fillStyle='#e2483d';g.font='900 92px Arial';g.textAlign='center';g.textBaseline='middle';
+  g.fillText('¡Ay!',w/2,(h-62)/2+8);
+ });
+}
+const ayTex=speechTexture();
 function haloTexture(){
  return canvasTex(256,256,(g,w,h)=>{
   const gr=g.createRadialGradient(128,128,4,128,128,128);
@@ -435,7 +479,7 @@ buildBicho();
 // ---------- Pueblo Pokémon ----------
 let cityGroup=null,colliders=[],bones=[],markers=[],npcs=[],clouds=[],butterflies=[],birds=[];
 let homeBeacon=null,erebo=null,trailGroup=null,waterMeshes=[],tallGrassSpots=[],berryBushes=[];
-function addCollider(x,z,w,d){colliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});}
+function addCollider(x,z,w,d){const c={minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,w,d};colliders.push(c);return c;}
 const WALLS=[0xfff3d6,0xffe3ec,0xdff2ff,0xe6ffd9,0xfff0c2,0xf3e8ff];
 function buildTree(x,z,rng,L,big){
  const s=big?1.35:1;
@@ -577,8 +621,196 @@ function buildLake(x,z,r,rng,L){
  }
  addCollider(x,z,r*1.55,r*1.55);
 }
+
+const PEOPLE_PROFILES={
+ LUCAS:{scale:1.0,skin:0xf2b98a,hair:0x3a2417,hairStyle:'short',shirt:'#e2483d',accent:'#ffffff',pattern:'stripes',
+  pants:'#2f5f9e',pantsStyle:'shorts',shoes:0xffffff,sole:0xe2483d,cap:0x2f7fd0,eyes:0x4a2c14},
+ MIA:{scale:0.96,skin:0x8a5638,hair:0x17110d,hairStyle:'long',shirt:'#ff6eb4',accent:'#ffffff',pattern:'dots',
+  pants:'#5a3d8c',pantsStyle:'leggings',shoes:0xffd23f,sole:0xffffff,glasses:true,eyes:0x241207},
+ HUGO:{scale:1.05,skin:0xc98a5e,hair:0x241610,hairStyle:'curly',shirt:'#2f9e6a',accent:'#dff5c8',pattern:'checks',
+  pants:'#4a4a55',pantsStyle:'pants',shoes:0x2f7fd0,sole:0xffffff,backpack:0xffa53f,eyes:0x2e1a0c},
+ LUNA:{scale:0.99,skin:0xffd3ae,hair:0x7a3d16,hairStyle:'ponytail',shirt:'#6a5ae0',accent:'#cfc6ff',pattern:'stripes',
+  pants:'#33527e',pantsStyle:'jeans',shoes:0xff5e8a,sole:0xffffff,eyes:0x2f5a3a},
+};
+function limbSegment(r1,r2,len,mat,parent,y){
+ const m=mesh(new THREE.CylinderGeometry(r1,r2,len,16),mat,0,y,0,parent);
+ ellip(r2,r2*0.92,r2,mat,0,y-len/2,0,parent,18); // articulación redondeada
+ return m;
+}
+function buildHuman(g,name){
+ const P=PEOPLE_PROFILES[name]||PEOPLE_PROFILES.LUCAS;
+ g.scale.setScalar(P.scale);
+ const skin=new THREE.MeshPhysicalMaterial({color:P.skin,roughness:0.58,sheen:0.35,
+  sheenColor:new THREE.Color(0xffd9b8)});
+ const skinDark=new THREE.MeshStandardMaterial({color:new THREE.Color(P.skin).offsetHSL(0,0.03,-0.07),roughness:0.65});
+ const hairMat=new THREE.MeshStandardMaterial({color:P.hair,roughness:0.78});
+ const shirtMat=new THREE.MeshStandardMaterial({map:clothTexture(P.shirt,P.accent,P.pattern),roughness:0.82});
+ const pantsMat=new THREE.MeshStandardMaterial({
+  map:clothTexture(P.pants,'#e8a53f',P.pantsStyle==='jeans'?'denim':'plain'),roughness:0.88});
+ const shoeMat=new THREE.MeshStandardMaterial({color:P.shoes,roughness:0.55});
+ const soleMat=new THREE.MeshStandardMaterial({color:P.sole,roughness:0.7});
+ const parts={arms:[],legs:[],profile:P};
+
+ // --- Piernas articuladas: muslo, rodilla, pantorrilla, zapatilla con suela y cordones ---
+ [-1,1].forEach(side=>{
+  const hip=new THREE.Group();hip.position.set(side*0.105,0.88,0);g.add(hip);
+  const thighMat=(P.pantsStyle==='shorts'||P.pantsStyle==='leggings')?pantsMat:pantsMat;
+  limbSegment(0.082,0.064,0.42,thighMat,hip,-0.21);
+  ellip(0.085,0.10,0.09,thighMat,0,-0.06,0.01,hip,20); // muslo
+  if(P.pantsStyle==='shorts')
+   mesh(new THREE.CylinderGeometry(0.078,0.084,0.10,16),shirtMat,0,-0.40,0,hip); // bajo del pantalón corto
+  const knee=new THREE.Group();knee.position.set(0,-0.44,0);hip.add(knee);
+  const shinMat=P.pantsStyle==='shorts'?skin:pantsMat;
+  limbSegment(0.055,0.042,0.38,shinMat,knee,-0.19);
+  ellip(0.052,0.085,0.058,shinMat,0,-0.10,-0.018,knee,18); // gemelo
+  if(P.pantsStyle==='shorts') // calcetín
+   mesh(new THREE.CylinderGeometry(0.047,0.045,0.09,14),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85}),0,-0.345,0,knee);
+  const foot=new THREE.Group();foot.position.set(0,-0.42,0);knee.add(foot);
+  ellip(0.058,0.030,0.125,soleMat,0,-0.005,0.045,foot,20);            // suela
+  ellip(0.054,0.042,0.115,shoeMat,0,0.028,0.04,foot,20);              // zapatilla
+  ellip(0.05,0.034,0.045,shoeMat,0,0.035,0.135,foot,16);              // puntera
+  ellip(0.045,0.05,0.04,shoeMat,0,0.055,-0.045,foot,16);              // talón
+  for(let i=0;i<3;i++){const lace=mesh(new THREE.BoxGeometry(0.062,0.009,0.016),soleMat,
+    0,0.068-i*0.004,0.055+i*0.032,foot);lace.rotation.x=-0.25;lace.castShadow=false;}
+  parts.legs.push({hip,knee,foot,side});
+ });
+
+ // --- Torso con ropa texturizada, cuello, cinturón y bolsillo ---
+ const torso=new THREE.Group();torso.position.y=0.90;g.add(torso);parts.torso=torso;
+ ellip(0.165,0.105,0.115,pantsMat,0,0.015,0,torso,28);                 // pelvis
+ const shirt=mesh(new THREE.CylinderGeometry(0.185,0.155,0.56,28),shirtMat,0,0.30,0,torso);
+ shirt.scale.set(1,1,0.74);shirt.userData.baseScale={x:1,y:1,z:0.74};
+ ellip(0.185,0.16,0.135,shirtMat,0,0.43,0.005,torso,30);               // pecho
+ ellip(0.155,0.14,0.12,shirtMat,0,0.18,0.01,torso,28);                 // abdomen
+ [-1,1].forEach(side=>ellip(0.075,0.07,0.075,shirtMat,side*0.185,0.50,0,torso,20)); // hombros
+ const belt=mesh(new THREE.CylinderGeometry(0.168,0.168,0.055,28),
+  new THREE.MeshStandardMaterial({color:0x5e3a1c,roughness:0.65}),0,0.055,0,torso);
+ belt.scale.set(1,1,0.76);belt.userData.baseScale={x:1,y:1,z:0.76};
+ mesh(new THREE.BoxGeometry(0.07,0.045,0.018),
+  new THREE.MeshStandardMaterial({color:0xffd23f,metalness:0.9,roughness:0.3}),0,0.055,0.128,torso);
+ const pocket=mesh(new THREE.BoxGeometry(0.085,0.095,0.016),shirtMat,-0.085,0.40,0.128,torso);
+ pocket.rotation.x=-0.08;
+ for(let i=0;i<3;i++)ellip(0.013,0.013,0.008,
+  new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.4}),0,0.47-i*0.11,0.142,torso,10).castShadow=false;
+ const collar=mesh(new THREE.TorusGeometry(0.075,0.020,12,28),shirtMat,0,0.585,0.01,torso);
+ collar.rotation.x=Math.PI/2-0.18;
+ mesh(new THREE.CylinderGeometry(0.048,0.056,0.13,16),skin,0,0.60,0.005,torso); // cuello
+ if(P.backpack){
+  const packMat=new THREE.MeshStandardMaterial({color:P.backpack,roughness:0.75});
+  ellip(0.16,0.21,0.10,packMat,0,0.34,-0.20,torso,24);
+  ellip(0.11,0.10,0.05,packMat,0,0.22,-0.285,torso,18);
+  [-1,1].forEach(side=>{const strap=mesh(new THREE.TorusGeometry(0.13,0.022,10,24),packMat,
+   side*0.13,0.42,-0.02,torso);strap.rotation.y=side*0.25;});
+ }
+
+ // --- Brazos articulados: manga, codo, antebrazo y mano con dedos ---
+ [-1,1].forEach(side=>{
+  const shoulder=new THREE.Group();shoulder.position.set(side*0.215,0.50,0);torso.add(shoulder);
+  limbSegment(0.058,0.048,0.27,shirtMat,shoulder,-0.135);              // manga
+  ellip(0.055,0.075,0.055,shirtMat,0,-0.05,0,shoulder,18);
+  const elbow=new THREE.Group();elbow.position.set(0,-0.29,0);shoulder.add(elbow);
+  limbSegment(0.044,0.036,0.25,skin,elbow,-0.125);                     // antebrazo
+  ellip(0.042,0.07,0.045,skin,0,-0.06,0,elbow,16);
+  const hand=new THREE.Group();hand.position.set(0,-0.27,0);elbow.add(hand);
+  ellip(0.042,0.055,0.026,skin,0,-0.035,0.004,hand,18);                // palma
+  for(let i=0;i<4;i++)
+   ellip(0.0095,0.030,0.010,skin,(i-1.5)*0.019,-0.105,0.006,hand,10);  // dedos
+  const thumb=ellip(0.010,0.028,0.011,skin,-side*0.045,-0.055,0.014,hand,10);
+  thumb.rotation.z=side*0.55;
+  parts.arms.push({shoulder,elbow,hand,side});
+ });
+
+ // --- Cabeza: cara completa ---
+ const head=new THREE.Group();head.position.set(0,0.735,0.01);torso.add(head);parts.head=head;
+ ellip(0.145,0.165,0.15,skin,0,0,0,head,40);                           // cráneo
+ ellip(0.125,0.115,0.125,skin,0,-0.055,0.025,head,34);                 // cara
+ ellip(0.085,0.055,0.075,skin,0,-0.135,0.045,head,26);                 // mandíbula/barbilla
+ [-1,1].forEach(side=>{
+  ellip(0.052,0.045,0.04,skin,side*0.095,-0.055,0.085,head,20);       // mejilla
+  const ear=ellip(0.026,0.042,0.032,skin,side*0.145,-0.01,0,head,18); // oreja
+  ellip(0.012,0.024,0.016,skinDark,side*0.163,-0.01,0.004,head,12).castShadow=false;
+  // ojo: blanco, iris, pupila y brillo
+  ellip(0.027,0.019,0.013,MAT.sclera,side*0.055,0.028,0.138,head,20).castShadow=false;
+  ellip(0.0135,0.015,0.008,new THREE.MeshPhysicalMaterial({color:P.eyes,roughness:0.15,clearcoat:0.8}),
+   side*0.055,0.028,0.149,head,16).castShadow=false;
+  ellip(0.006,0.007,0.004,new THREE.MeshBasicMaterial({color:0x0a0a0a}),
+   side*0.055,0.028,0.155,head,10).castShadow=false;
+  ellip(0.0035,0.0035,0.002,new THREE.MeshBasicMaterial({color:0xffffff}),
+   side*0.061,0.036,0.157,head,8).castShadow=false;
+  // párpado y ceja
+  const lid=ellip(0.030,0.008,0.014,skin,side*0.055,0.047,0.14,head,14);
+  lid.rotation.x=-0.3;lid.castShadow=false;
+  const brow=mesh(new THREE.BoxGeometry(0.055,0.010,0.012),hairMat,side*0.057,0.072,0.145,head);
+  brow.rotation.z=side*-0.14;brow.castShadow=false;
+  parts['brow'+side]=brow;
+  // rubor sutil
+  ellip(0.028,0.016,0.008,new THREE.MeshBasicMaterial({color:0xf2a0a0,transparent:true,opacity:0.45}),
+   side*0.088,-0.045,0.122,head,12).castShadow=false;
+ });
+ // nariz con puente y fosas
+ const nose=ellip(0.020,0.038,0.030,skin,0,-0.018,0.15,head,18);
+ nose.rotation.x=0.18;
+ ellip(0.026,0.016,0.020,skin,0,-0.048,0.152,head,16);
+ [-1,1].forEach(side=>ellip(0.006,0.005,0.005,skinDark,side*0.012,-0.056,0.166,head,8).castShadow=false);
+ // boca sonriente (se abre en «o» al sobresaltarse)
+ const mouth=new THREE.Mesh(new THREE.TorusGeometry(0.034,0.0065,10,24,Math.PI),
+  new THREE.MeshStandardMaterial({color:0xa84a52,roughness:0.5}));
+ mouth.position.set(0,-0.082,0.142);mouth.rotation.z=Math.PI;
+ mouth.scale.set(1,0.62,1);mouth.userData.baseScale={x:1,y:0.62,z:1};
+ mouth.castShadow=false;head.add(mouth);parts.mouth=mouth;
+ ellip(0.030,0.009,0.008,new THREE.MeshStandardMaterial({color:0xd97a82,roughness:0.55}),
+  0,-0.104,0.132,head,12).castShadow=false; // labio inferior
+
+ // --- Pelo según la persona ---
+ const hairCap=ellip(0.152,0.155,0.157,hairMat,0,0.045,-0.022,head,36);
+ if(P.hairStyle==='short'){
+  ellip(0.14,0.07,0.10,hairMat,0,0.125,0.055,head,26);                 // flequillo
+  [-1,1].forEach(side=>ellip(0.035,0.09,0.07,hairMat,side*0.135,0.03,-0.01,head,18));
+  for(let i=0;i<7;i++)ellip(0.032,0.045,0.032,hairMat,-0.09+i*0.03,0.175,-0.01+((i%2)*0.03),head,12);
+ }else if(P.hairStyle==='long'){
+  ellip(0.155,0.30,0.085,hairMat,0,-0.16,-0.115,head,30);              // melena a la espalda
+  [-1,1].forEach(side=>{
+   ellip(0.045,0.24,0.06,hairMat,side*0.145,-0.13,-0.01,head,20);     // mechones laterales
+   ellip(0.06,0.05,0.05,hairMat,side*0.09,0.13,0.07,head,16);});
+  ellip(0.13,0.055,0.07,hairMat,0,0.145,0.075,head,22);
+ }else if(P.hairStyle==='curly'){
+  const cr=mulberry(name.length*31+7);
+  for(let i=0;i<34;i++){const a=cr()*TAU,rr=0.05+cr()*0.105;
+   ellip(0.038+cr()*0.026,0.038+cr()*0.026,0.038+cr()*0.026,hairMat,
+    Math.cos(a)*rr,0.10+cr()*0.11,Math.sin(a)*rr-0.02,head,14);}
+ }else if(P.hairStyle==='ponytail'){
+  ellip(0.13,0.06,0.08,hairMat,0,0.14,0.06,head,22);
+  [-1,1].forEach(side=>ellip(0.04,0.11,0.06,hairMat,side*0.14,-0.01,-0.02,head,18));
+  const tie=mesh(new THREE.TorusGeometry(0.045,0.016,10,22),
+   new THREE.MeshStandardMaterial({color:0xff5e8a,roughness:0.6}),0,0.13,-0.15,head);
+  tie.rotation.x=0.5;
+  let py=0.10,pz=-0.17;
+  for(let i=0;i<5;i++){ellip(0.052-i*0.006,0.075,0.052-i*0.006,hairMat,
+   Math.sin(i*0.8)*0.018,py-i*0.105,pz-i*0.018,head,18);}
+ }
+ if(P.cap){ // gorra hacia atrás, se ve el pelo por delante
+  const capMat=new THREE.MeshStandardMaterial({color:P.cap,roughness:0.65});
+  const dome=ellip(0.155,0.105,0.16,capMat,0,0.115,-0.035,head,30);
+  const brim=mesh(new THREE.CylinderGeometry(0.13,0.15,0.022,24),capMat,0,0.105,-0.235,head);
+  brim.scale.set(1,1,0.85);brim.userData.baseScale={x:1,y:1,z:0.85};
+  ellip(0.028,0.02,0.028,capMat,0,0.215,-0.035,head,12);
+ }
+ if(P.glasses){
+  const frame=new THREE.MeshStandardMaterial({color:0x333340,roughness:0.35,metalness:0.5});
+  [-1,1].forEach(side=>{
+   const ring=mesh(new THREE.TorusGeometry(0.038,0.005,8,28),frame,side*0.055,0.028,0.158,head);
+   ring.castShadow=false;
+   const temple=mesh(new THREE.CylinderGeometry(0.004,0.004,0.15,6),frame,side*0.098,0.045,0.085,head);
+   temple.rotation.x=Math.PI/2;temple.castShadow=false;});
+  mesh(new THREE.BoxGeometry(0.036,0.006,0.006),frame,0,0.038,0.158,head).castShadow=false;
+ }
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;}});
+ return parts;
+}
 function buildNPC(x,z,rng,kind,name){
  const g=new THREE.Group();g.position.set(x,0,z);cityGroup.add(g);
+ let parts=null;
  if(kind==='diva'){ // perrita amiga
   const mat=new THREE.MeshStandardMaterial({color:0xf2e6d8,roughness:0.85});
   const spot=new THREE.MeshStandardMaterial({color:0x8a5a33,roughness:0.85});
@@ -588,38 +820,30 @@ function buildNPC(x,z,rng,kind,name){
   [-1,1].forEach(s=>{
    const ear=ellip(0.05,0.13,0.07,spot,s*0.14,0.62,0.26,g,16);ear.rotation.z=s*0.5;
    ellip(0.018,0.02,0.014,MAT.eye,s*0.065,0.70,0.43,g,12);
-   [[-0.10,0.16],[0.10,0.16],[-0.10,-0.18],[0.10,-0.18]].forEach(([lx,lz])=>{
-    mesh(new THREE.CylinderGeometry(0.045,0.04,0.34,12),mat,lx,0.17,lz,g);});
   });
+  [[-0.10,0.16],[0.10,0.16],[-0.10,-0.18],[0.10,-0.18]].forEach(([lx,lz])=>{
+   mesh(new THREE.CylinderGeometry(0.045,0.04,0.34,12),mat,lx,0.17,lz,g);});
   ellip(0.045,0.035,0.035,MAT.nose,0,0.62,0.46,g,16);
   const tail=ellip(0.035,0.035,0.14,mat,0,0.55,-0.34,g,14);tail.rotation.x=-0.7;
   g.userData.tail=tail;
- }else{ // vecinito estilo Pokémon
-  const shirt=[0xe2483d,0x2f7fd0,0xffcf3f,0x3fae6a,0xff6eb4][(rng()*5)|0];
-  const skin=new THREE.MeshStandardMaterial({color:0xffcf9e,roughness:0.65});
-  mesh(new THREE.CylinderGeometry(0.21,0.26,0.62,18),
-   new THREE.MeshStandardMaterial({color:shirt,roughness:0.75}),0,0.78,0,g);
-  ellip(0.24,0.26,0.24,skin,0,1.38,0,g,30);
-  // gorra
-  const capMat=new THREE.MeshStandardMaterial({color:shirt,roughness:0.6});
-  const cap=ellip(0.26,0.15,0.26,capMat,0,1.56,0,g,26);
-  mesh(new THREE.CylinderGeometry(0.20,0.24,0.05,20),capMat,0,1.50,0.28,g);
-  [-1,1].forEach(s=>{
-   ellip(0.028,0.04,0.02,MAT.eye,s*0.085,1.40,0.22,g,12);
-   const arm=mesh(new THREE.CylinderGeometry(0.065,0.055,0.52,12),skin,s*0.30,0.86,0,g);
-   arm.rotation.z=s*0.35;g.userData['arm'+s]=arm;
-   mesh(new THREE.CylinderGeometry(0.085,0.075,0.5,12),
-    new THREE.MeshStandardMaterial({color:0x3d5a8c,roughness:0.8}),s*0.12,0.25,0,g);
-   ellip(0.09,0.06,0.15,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.6}),s*0.12,0.05,0.05,g,14);
-  });
-  ellip(0.05,0.025,0.02,new THREE.MeshStandardMaterial({color:0xc96a5a,roughness:0.6}),0,1.26,0.23,g,12);
+ }else{
+  parts=buildHuman(g,name);
  }
- const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.7,0.53),
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.45,0.45),
   new THREE.MeshBasicMaterial({map:signTexture(name,'#ffd23f'),transparent:true,side:THREE.DoubleSide}));
- sign.position.set(0,kind==='diva'?1.15:1.95,0);g.add(sign);
+ sign.position.set(0,kind==='diva'?1.15:2.06,0);g.add(sign);
  g.userData.sign=sign;
- npcs.push({group:g,x,z,homeX:x,homeZ:z,phase:rng()*TAU,name,kind,talkCd:0});
- addCollider(x,z,0.75,0.75);
+ // bocadillo «¡Ay!» (solo personas, oculto hasta la mordida)
+ let bubble=null;
+ if(kind!=='diva'){
+  bubble=new THREE.Mesh(new THREE.PlaneGeometry(1.05,0.61),
+   new THREE.MeshBasicMaterial({map:ayTex,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+  bubble.position.set(0,2.52,0);bubble.visible=false;g.add(bubble);
+ }
+ const collider=addCollider(x,z,0.72,0.72);
+ npcs.push({group:g,x,z,homeX:x,homeZ:z,phase:rng()*TAU,name,kind,talkCd:0,
+  yaw:rng()*TAU,targetX:x+2,targetZ:z+1,mode:'walk',speedNow:0,walkPhase:rng()*TAU,
+  idleT:0,fleeT:0,fleeDirX:1,fleeDirZ:0,startleT:0,bubbleT:0,biteCd:0,parts,bubble,collider});
 }
 function buildSkyAndNature(L,rng){
  // sol y nubes redondas en movimiento
@@ -1073,6 +1297,164 @@ function stepOnce(dt){
 }
 function jump(){if(P.grounded&&state==='playing'){P.vy=5.4;P.grounded=false;sfx('jump');}}
 
+
+// ---------- Mordida traviesa (de juego, sin sangre ni daño) ----------
+let biteCd=0,biteAnimT=0,bitePending=null,biteHitDone=true;
+function nearestPerson(maxDist){
+ let best=null,bd=maxDist||2.7;
+ for(const npc of npcs){if(npc.kind==='diva')continue;
+  const d=Math.hypot(P.pos.x-npc.group.position.x,P.pos.z-npc.group.position.z);
+  if(d<bd){bd=d;best=npc;}}
+ return best;
+}
+function tryBite(){
+ if(state!=='playing'||biteCd>0)return false;
+ biteCd=0.75;biteAnimT=0.48;biteHitDone=false;
+ bitePending=nearestPerson(2.7);
+ if(bitePending){ // Bicho se gira hacia la persona
+  P.yaw=Math.atan2(bitePending.group.position.x-P.pos.x,
+   bitePending.group.position.z-P.pos.z);
+  return true;
+ }
+ return false;
+}
+function landBite(){
+ const npc=bitePending;bitePending=null;
+ if(!npc||npc.kind==='diva')return;
+ const d=Math.hypot(P.pos.x-npc.group.position.x,P.pos.z-npc.group.position.z);
+ if(d>3.3)return; // se escapó antes del mordisco
+ biteCount++;saveProgress();
+ npc.mode='flee';npc.fleeT=2.4;npc.startleT=0.5;npc.bubbleT=1.6;npc.biteCd=6;
+ const dx=npc.group.position.x-P.pos.x,dz=npc.group.position.z-P.pos.z;
+ const len=Math.hypot(dx,dz)||1;
+ npc.fleeDirX=dx/len;npc.fleeDirZ=dz/len;
+ if(npc.bubble)npc.bubble.visible=true;
+ sfx('yelp');
+ toast('😬 ¡Bicho le ha mordido el pantalón a '+npc.name+'! ¡Ay!');
+ updateHUD();
+}
+function updateBite(dt){
+ if(biteCd>0)biteCd-=dt;
+ if(biteAnimT>0){
+  biteAnimT-=dt;
+  if(!biteHitDone&&biteAnimT<=0.30){biteHitDone=true;landBite();}
+  if(biteAnimT<0)biteAnimT=0;
+ }
+}
+
+function npcBlocked(x,z,self){
+ return colliders.some(c=>c!==self&&x>c.minX-0.42&&x<c.maxX+0.42&&z>c.minZ-0.42&&z<c.maxZ+0.42);
+}
+function updateNPC(npc,dt){
+ const g=npc.group;
+ if(npc.talkCd>0)npc.talkCd-=dt;
+ if(npc.biteCd>0)npc.biteCd-=dt;
+ if(npc.startleT>0)npc.startleT-=dt;
+ if(npc.bubbleT>0){npc.bubbleT-=dt;if(npc.bubbleT<=0&&npc.bubble)npc.bubble.visible=false;}
+ let speed=0,tx=null,tz=null;
+ if(npc.mode==='flee'){
+  npc.fleeT-=dt;speed=5.0;
+  tx=g.position.x+npc.fleeDirX*12;tz=g.position.z+npc.fleeDirZ*12;
+  if(npc.fleeT<=0)npc.mode='return';
+ }else if(npc.mode==='return'){
+  speed=2.6;tx=npc.homeX;tz=npc.homeZ;
+  if(Math.hypot(g.position.x-npc.homeX,g.position.z-npc.homeZ)<1.4){
+   npc.mode='walk';npc.idleT=0.6;npc.targetX=npc.homeX;npc.targetZ=npc.homeZ;}
+ }else if(npc.idleT>0){
+  npc.idleT-=dt;
+ }else{
+  speed=npc.kind==='diva'?1.5:1.35;tx=npc.targetX;tz=npc.targetZ;
+  if(Math.hypot(g.position.x-tx,g.position.z-tz)<0.7){
+   if(Math.random()<0.35)npc.idleT=1.2+Math.random()*2.2;
+   const a=Math.random()*TAU,r=1.5+Math.random()*3.6;
+   npc.targetX=clamp(npc.homeX+Math.cos(a)*r,-WORLD+3,WORLD-3);
+   npc.targetZ=clamp(npc.homeZ+Math.sin(a)*r,-WORLD+3,WORLD-3);
+  }
+ }
+ if(tx!==null&&speed>0){
+  let desired=Math.atan2(tx-g.position.x,tz-g.position.z);
+  // esquiva casas/árboles/lago (no su propio colisionador)
+  const probe=1.15;
+  if(npcBlocked(g.position.x+Math.sin(desired)*probe,g.position.z+Math.cos(desired)*probe,npc.collider)){
+   for(const off of[0.8,-0.8,1.6,-1.6,2.6,-2.6]){
+    const cand=desired+off;
+    if(!npcBlocked(g.position.x+Math.sin(cand)*probe,g.position.z+Math.cos(cand)*probe,npc.collider)){
+     desired=cand;break;}
+   }
+  }
+  npc.yaw=angLerp(npc.yaw,desired,Math.min(1,dt*(npc.mode==='flee'?7:3.2)));
+  const nx=clamp(g.position.x+Math.sin(npc.yaw)*speed*dt,-WORLD+1.5,WORLD-1.5);
+  const nz=clamp(g.position.z+Math.cos(npc.yaw)*speed*dt,-WORLD+1.5,WORLD-1.5);
+  if(!npcBlocked(nx,nz,npc.collider)){g.position.x=nx;g.position.z=nz;}
+  else if(npc.mode==='flee'){ // si choca huyendo, gira y sigue
+   npc.fleeDirX=Math.sin(npc.yaw+1.4);npc.fleeDirZ=Math.cos(npc.yaw+1.4);}
+ }
+ npc.x=g.position.x;npc.z=g.position.z;
+ npc.speedNow=lerp(npc.speedNow,speed,Math.min(1,dt*6));
+ const sp=npc.speedNow;
+ npc.walkPhase+=dt*(3.2+sp*2.3);
+ const ph=npc.walkPhase;
+ const fleeing=npc.mode==='flee';
+ const startle=npc.startleT>0?Math.sin(Math.min(1,(0.5-npc.startleT)/0.5)*Math.PI):0;
+ g.position.y=startle*0.16+(sp>0.15?Math.abs(Math.sin(ph))*(fleeing?0.075:0.035):0);
+ g.rotation.y=npc.yaw;
+ if(npc.collider){ // el colisionador viaja con la persona
+  npc.collider.minX=g.position.x-0.36;npc.collider.maxX=g.position.x+0.36;
+  npc.collider.minZ=g.position.z-0.36;npc.collider.maxZ=g.position.z+0.36;
+ }
+ const faceCam=Math.atan2(camera.position.x-g.position.x,camera.position.z-g.position.z)-g.rotation.y;
+ if(g.userData.sign)g.userData.sign.rotation.y=faceCam;
+ if(npc.bubble){
+  npc.bubble.rotation.y=faceCam;
+  const pop=npc.bubble.visible?1+startle*0.25:1;
+  npc.bubble.scale.set(pop,pop,1);
+ }
+ if(npc.kind==='diva'){
+  if(g.userData.tail)g.userData.tail.rotation.y=Math.sin(elapsed*9+npc.phase)*0.6;
+ }else if(npc.parts){
+  const parts=npc.parts;
+  const amp=clamp(sp/1.4,0,1)*(fleeing?1:0.62);
+  parts.legs.forEach((leg,i)=>{
+   const p=ph+(i?Math.PI:0);
+   leg.hip.rotation.x=Math.sin(p)*0.62*amp;
+   leg.knee.rotation.x=Math.max(0,Math.sin(p-1.15))*(0.55+amp*0.55);
+   leg.foot.rotation.x=-(leg.hip.rotation.x+leg.knee.rotation.x)*0.55
+    +Math.max(0,Math.sin(p-2.1))*0.3*amp;
+  });
+  parts.arms.forEach((arm,i)=>{
+   const p=ph+(i?0:Math.PI); // brazos contrarios a las piernas
+   if(fleeing||startle>0.05){ // brazos arriba, agitándolos
+    arm.shoulder.rotation.z=arm.side*(2.35+Math.sin(elapsed*17+i*2.4)*0.38)*Math.max(startle,fleeing?1:0)
+     +arm.side*0.10*(1-Math.max(startle,fleeing?1:0));
+    arm.shoulder.rotation.x=Math.sin(elapsed*15+i*3.1)*0.35;
+    arm.elbow.rotation.x=-0.35-Math.abs(Math.sin(elapsed*13+i))*0.55;
+   }else{
+    arm.shoulder.rotation.z=arm.side*0.10;
+    arm.shoulder.rotation.x=Math.sin(p)*0.55*amp;
+    arm.elbow.rotation.x=-0.18-Math.max(0,Math.sin(p+0.6))*0.38*amp;
+   }
+   arm.hand.rotation.x=Math.sin(ph*0.5+i)*0.12;
+  });
+  parts.torso.rotation.x=(fleeing?0.20:0.035*amp)+Math.sin(ph*2)*0.018*amp-startle*0.12;
+  parts.torso.rotation.z=Math.sin(ph)*0.045*amp;
+  parts.torso.position.y=0.90+(sp>0.15?Math.abs(Math.sin(ph))*0.02:Math.sin(elapsed*1.9+npc.phase)*0.006);
+  // cabeza: mira a Bicho al huir; en calma mira alrededor
+  const lookBack=fleeing?clamp(Math.sin(elapsed*2.6+npc.phase)*0.9,-0.95,0.95):0;
+  parts.head.rotation.y=lerp(parts.head.rotation.y,
+   fleeing?lookBack:Math.sin(elapsed*0.55+npc.phase)*0.32,Math.min(1,dt*5));
+  parts.head.rotation.x=startle*-0.22+(fleeing?0.10:Math.sin(elapsed*0.8+npc.phase)*0.04);
+  if(parts.mouth){const mb=parts.mouth.userData.baseScale;
+   parts.mouth.scale.set(mb.x*(1-startle*0.35),mb.y*(1+startle*2.6),mb.z);}
+  [-1,1].forEach(side=>{const brow=parts['brow'+side];
+   if(brow)brow.position.y=0.072+startle*0.028;});
+ }
+ if(state==='playing'&&npc.mode==='walk'&&npc.talkCd<=0&&
+  Math.hypot(P.pos.x-g.position.x,P.pos.z-g.position.z)<3.4){
+  npc.talkCd=14;sfx('chirp');
+  toast(npc.kind==='diva'?'🐶 Diva: ¡Guau, Bicho! ¿Jugamos?':
+   '🧑 '+npc.name+': ¡Hola, Bicho! Qué buen día hace ☀️');
+ }
+}
 // ---------- Mundo vivo ----------
 function updateWorld(dt){
  // agua animada
@@ -1114,26 +1496,9 @@ function updateWorld(dt){
    if(bird.userData['wing1'])bird.userData['wing1'].rotation.z=0.25+flap;
   }
  }
- // vecinos paseando y saludando
- for(const npc of npcs){
-  const t=elapsed*0.22+npc.phase;
-  npc.group.position.x=npc.homeX+Math.sin(t)*3.2;
-  npc.group.position.z=npc.homeZ+Math.cos(t*0.8)*2.4;
-  npc.group.position.y=Math.abs(Math.sin(elapsed*5+npc.phase))*0.045;
-  npc.group.rotation.y=Math.atan2(Math.cos(t),-Math.sin(t*0.8)*0.8);
-  if(npc.group.userData.sign)
-   npc.group.userData.sign.rotation.y=Math.atan2(camera.position.x-npc.group.position.x,
-    camera.position.z-npc.group.position.z)-npc.group.rotation.y;
-  if(npc.kind==='diva'&&npc.group.userData.tail)
-   npc.group.userData.tail.rotation.y=Math.sin(elapsed*9+npc.phase)*0.6;
-  if(npc.talkCd>0)npc.talkCd-=dt;
-  if(state==='playing'&&npc.talkCd<=0&&
-   Math.hypot(P.pos.x-npc.group.position.x,P.pos.z-npc.group.position.z)<3.4){
-   npc.talkCd=14;sfx('chirp');
-   toast(npc.kind==='diva'?'🐶 Diva: ¡Guau, Bicho! ¿Jugamos?':
-    '🧒 '+npc.name+': ¡Hola, Bicho! Qué buen día hace ☀️');
-  }
- }
+ // vecinos: pasean, se sobresaltan con la mordida, corren y vuelven
+ updateBite(dt);
+ for(const npc of npcs)updateNPC(npc,dt);
  // huesos escondidos
  for(const b of bones){
   if(b.taken)continue;
@@ -1248,27 +1613,33 @@ function animateDog(dt){
  // --- Cabeza: contrarresta el lomo; en reposo mira y olfatea ---
  const head=dogParts.head;
  const sniff=speed<0.4?Math.max(0,Math.sin(animT*0.45+1.7))**6:0;
- head.rotation.x=(speed>0.5?Math.sin(ph*2+0.9)*0.055-gallopW*0.08
+ const biteP=biteAnimT>0?clamp(1-biteAnimT/0.48,0,1):0;
+ const biteLunge=biteAnimT>0?Math.sin(Math.min(1,biteP/0.72)*Math.PI):0;
+ const jawOpen=biteAnimT<=0?0:(biteP<0.38?Math.sin(biteP/0.38*Math.PI/2)
+  :Math.max(0,1-(biteP-0.38)/0.20));
+ head.rotation.x=biteLunge*0.30+(speed>0.5?Math.sin(ph*2+0.9)*0.055-gallopW*0.08
    :-0.04+Math.sin(animT*0.9)*0.045+sniff*(0.42+Math.sin(animT*11)*0.05))
   +(P.grounded?0:-0.16);
  head.rotation.y=speed>0.5?Math.sin(ph)*0.035:Math.sin(animT*0.5)*0.3*(1-sniff);
  head.rotation.z=dogParts.lean*-0.45;
- head.position.y=0.315+Math.sin(ph*2+0.5)*(0.005+run*0.018)-sniff*0.05;
- head.position.z=0.58+gallopW*Math.sin(ph+0.4)*0.03;
+ head.position.y=0.315+Math.sin(ph*2+0.5)*(0.005+run*0.018)-sniff*0.05-biteLunge*0.055;
+ head.position.z=0.58+gallopW*Math.sin(ph+0.4)*0.03+biteLunge*0.17;
+ body.position.z=biteLunge*0.09;
  // lengua: jadeo según esfuerzo; escala base (0.012 en Y) multiplicada, nunca sustituida
  const tongue=dogParts.tongue;
  const pant=clamp((speed-3.2)/5,0,1);
- tongue.visible=pant>0.05||Math.sin(animT*0.4)>0.55;
+ tongue.visible=(pant>0.05||Math.sin(animT*0.4)>0.55)&&biteAnimT<=0;
  const tb=tongue.userData.baseScale;
  const pantPulse=1+Math.sin(animT*(7+pant*6))*0.35*(0.35+pant*0.65);
  tongue.scale.set(tb.x*(0.8+pant*0.35),tb.y*Math.min(1.35,pantPulse),
   tb.z*(tongue.visible?(0.75+pant*0.45):0.5));
  tongue.rotation.x=0.38+pant*0.22+Math.sin(animT*(7+pant*6))*0.05;
  dogParts.jaw.position.y=-0.158-(tongue.visible?0.012+pant*0.014:0)
-  +Math.sin(animT*(7+pant*6))*0.004*pant;
+  +Math.sin(animT*(7+pant*6))*0.004*pant-jawOpen*0.06;
+ dogParts.jaw.position.z=0.135+jawOpen*0.02;
  // orejas con muelle en dos ejes (rebotan con la zancada, se pegan al galopar)
  dogParts.ears.forEach(ear=>{
-  const targetX=(P.grounded?Math.sin(ph*2+ear.side*0.7)*0.11*run:-0.55)-run*0.2-gallopW*0.18;
+  const targetX=(P.grounded?Math.sin(ph*2+ear.side*0.7)*0.11*run:-0.55)-run*0.2-gallopW*0.18-biteLunge*0.55;
   const targetZ=ear.side*(0.10+run*0.07+Math.sin(ph+ear.side)*0.03*run);
   ear.vel+=(targetX-ear.ang)*dt*95;ear.vel*=Math.pow(0.0009,dt);ear.ang+=ear.vel*dt;
   ear.velZ+=(targetZ-ear.angZ)*dt*80;ear.velZ*=Math.pow(0.0012,dt);ear.angZ+=ear.velZ*dt;
@@ -1332,6 +1703,7 @@ function updateHUD(){
  const L=LEVELS[currentLevel];
  if($('district'))$('district').textContent=L.name.toUpperCase()+' · 🦴 '+totalRewards;
  if($('bones'))$('bones').textContent='🦴 '+bonesGot+' / '+bones.length;
+ if($('bites'))$('bites').textContent='😬 Mordidas traviesas: '+biteCount;
  if($('objective'))$('objective').textContent=missionObjectiveText();
  const done=MISSION_DEFS.filter(d=>missionDone[currentLevel+':'+d.id]).length;
  if($('combo'))$('combo').textContent='Misiones de la zona: '+done+' / 6';
@@ -1389,6 +1761,8 @@ function sfx(kind){
  else if(kind==='jump'){tone(320,0.16,'sine',0.07,560);}
  else if(kind==='chirp'){[1560,1980,1560,2340].forEach((f,i)=>setTimeout(()=>tone(f,0.10,'sine',0.08),i*95));}
  else if(kind==='bark'){tone(210,0.13,'square',0.10,120);setTimeout(()=>tone(240,0.13,'square',0.10,130),170);}
+ else if(kind==='yelp'){tone(1400,0.10,'square',0.05,700);
+  tone(980,0.22,'sine',0.13,1560);setTimeout(()=>tone(1240,0.16,'sine',0.10,880),130);}
 }
 // ---------- Flujo de partida ----------
 function loadLevel(level){
@@ -1489,6 +1863,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Space')jump();
  if(e.code==='KeyE')interact();
  if(e.code==='KeyB'&&state==='playing'){sfx('bark');toast('🐶 ¡Guau!');}
+ if(e.code==='KeyF')tryBite();
  if(e.code==='KeyR'&&state==='playing'){
   P.pos.set(homePos.x,0,homePos.z+6);P.vel.set(0,0,0);toast('🏠 De vuelta en casa');}
  if(e.code==='Escape'){
@@ -1519,7 +1894,9 @@ document.querySelectorAll('.lbtn').forEach(b=>b.addEventListener('click',()=>{
 }));
 document.querySelectorAll('.qbtn').forEach(b=>b.addEventListener('click',()=>applyQuality(b.dataset.quality)));
 if(renderer.domElement.addEventListener)renderer.domElement.addEventListener('click',()=>{
- if(state==='playing'&&document.pointerLockElement!==renderer.domElement&&renderer.domElement.requestPointerLock){
+ if(state!=='playing')return;
+ if(document.pointerLockElement===renderer.domElement)tryBite(); // clic = mordida jugando
+ else if(renderer.domElement.requestPointerLock){
   try{renderer.domElement.requestPointerLock();}catch(e){}}
 });
 let last=performance.now(),hudTick=0,birdTick=0;
@@ -1538,7 +1915,10 @@ function frame(now){
   if(hudTick>0.25){hudTick=0;drawMinimap();
    if(mission&&mission.def.id==='carrera')updateHUD();
    const{marker,dist}=nearestMarker();
-   if(!mission&&marker&&dist<4.2)
+   const nearPerson=nearestPerson(3.1);
+   if(nearPerson&&nearPerson.mode==='walk'&&nearPerson.biteCd<=0)
+    $('objective').textContent='😬 Pulsa F para morder jugando a '+nearPerson.name;
+   else if(!mission&&marker&&dist<4.2)
     $('objective').textContent='Pulsa E · '+marker.def.icon+' '+marker.def.name+' (+'+marker.def.reward+' 🦴)';
    else if(!mission)$('objective').textContent=missionObjectiveText();
   }

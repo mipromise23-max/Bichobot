@@ -2,7 +2,7 @@
 
 Videojuego de **mundo libre con misiones** en el navegador, protagonizado por **Bicho**, un American Staffordshire Terrier de cabeza y pecho blancos, un solo parche marrón en el ojo izquierdo, orejas grandes levantadas, cuerpo marrón atigrado, patitas delanteras blancas y hocico blanco con motitas rosas.
 
-Bicho explora libremente un pueblo soleado estilo Pokémon: pradera con flores, caminos de tierra, casas con tejados de colores y vallas blancas, árboles redondeados, hierba alta con arbustos de bayas, lago con patitos, plaza con fuente, vecinos (y Diva), mariposas, agapornis volando, nubes en movimiento y montañas con nieve al fondo. **Sin plataformas ni obstáculos de saltar**: todo a ras de suelo, como un perro de verdad. Hecho con Three.js y JavaScript, todo generado por código. Sin internet: Three.js va incluido en `lib/`.
+Bicho explora libremente un pueblo soleado estilo Pokémon: pradera con flores, caminos de tierra, casas con tejados de colores y vallas blancas, árboles redondeados, hierba alta con arbustos de bayas, lago con patitos, plaza con fuente, vecinos con cara, pelo y ropa de verdad (y Diva), mariposas, agapornis volando, nubes en movimiento y montañas con nieve al fondo. **Sin plataformas ni obstáculos de saltar**: todo a ras de suelo, como un perro de verdad. Hecho con Three.js y JavaScript, todo generado por código. Sin internet: Three.js va incluido en `lib/`.
 
 ## Misiones
 
@@ -30,6 +30,7 @@ Selector en la pantalla inicial: **Media / Alta / Ultra HD** (Ultra HD por defec
 | Shift | Galopar |
 | Espacio | Saltito de perro |
 | E | Aceptar misión / olfatear hueso |
+| F o clic | Morder jugando a un vecino cercano (¡Ay!, sin sangre ni daño: se sobresalta y sale corriendo) |
 | B | Ladrar |
 | R | Volver a casa |
 | Escape | Pausa |
@@ -40,7 +41,7 @@ Abre `index.html` con doble clic, o juega en GitHub Pages. También puedes desco
 
 ## Pruebas
 
-`node tests/test-colisiones.js` carga el juego sin navegador y simula la física, las misiones y la animación reales: regresión del pincho de la cabeza (ninguna escala de Bicho supera 1 tras 20 s de parpadeos y lengua), correr sin atravesar el suelo, casas sólidas, límites, aceptar/completar misiones (entrega, rastro, Erebo, carrera, bayas), huesos, vecinos, nubes, las 5 zonas y calidad Ultra HD.
+`node tests/test-colisiones.js` carga el juego sin navegador y simula la física, las misiones y la animación reales: regresión del pincho de la cabeza (ninguna escala de Bicho supera 1 tras 20 s de parpadeos y lengua), correr sin atravesar el suelo, casas sólidas, límites, aceptar/completar misiones (entrega, rastro, Erebo, carrera, bayas), huesos, vecinos reales articulados, mordida traviesa (¡Ay!, huida y vuelta), nubes, las 5 zonas y calidad Ultra HD.
 
 ## Publicar en GitHub Pages
 
