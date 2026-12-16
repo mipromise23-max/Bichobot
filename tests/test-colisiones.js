@@ -36,7 +36,7 @@ vm.runInContext(src+`
  getMission:()=>mission,startMission,MISSION_DEFS,interact,jump,animateDog,
  getState:()=>state,setState:v=>{state=v;},applyQuality,getQuality:()=>qualityName,
  getRewards:()=>totalRewards,homePos,completeMission,
- setCamYaw:v=>{camYaw=v;},setElapsed:v=>{elapsed=v;},dog,dogParts,scene};`,sandbox);
+ setCamYaw:v=>{camYaw=v;},setElapsed:v=>{elapsed=v;},dog,dogParts,scene,MAT};`,sandbox);
 const T=sandbox.__T;T.setState('playing');
 let failures=0;
 function check(name,cond,detail){console.log((cond?'PASS':'FAIL')+' · '+name+(detail?' · '+detail:''));if(!cond)failures++;}
@@ -161,6 +161,32 @@ T.applyQuality('ultra');
 let meshes=0;T.dog.traverse(o=>{if(o.isMesh)meshes++;});
 check('modelo Bicho detallado',meshes>90,meshes+' piezas');
 check('4 patas animadas',T.dogParts.legs.length===4);
+check('cola segmentada con punta blanca',T.dogParts.tail.length===7);
+check('orejas con muelle 2 ejes',T.dogParts.ears.length===2&&
+ T.dogParts.ears.every(e=>typeof e.velZ==='number'));
+check('ojos con párpado inferior',T.dogParts.eyes.every(e=>!!e.lidLow));
+// identidad: parche SOLO en el lado izquierdo de la cabeza (+x local)
+let patchLeft=0,patchRight=0;
+T.dogParts.head.traverse(o=>{if(o.isMesh&&o.material===T.MAT.patch){
+ if(o.position.x>0.02)patchLeft++;else if(o.position.x<-0.02)patchRight++;}});
+check('parche marrón solo ojo izquierdo',patchLeft>=5&&patchRight===0,
+ patchLeft+' piezas izq, '+patchRight+' dcha');
+// patitas delanteras blancas, traseras atigradas
+const pawMat=leg=>leg.paw.children[0].material;
+check('patitas delanteras blancas',
+ pawMat(T.dogParts.legs[0])===T.MAT.white&&pawMat(T.dogParts.legs[1])===T.MAT.white);
+check('patas traseras atigradas',
+ pawMat(T.dogParts.legs[2])===T.MAT.brindle&&pawMat(T.dogParts.legs[3])===T.MAT.brindle);
+check('4 dedos por pata',T.dogParts.legs.every(l=>l.paw.children.length>=13),
+ T.dogParts.legs.map(l=>l.paw.children.length).join(','));
+// animación suavizada y parpadeo con pico base×2.6
+T.P.speed=11;let lidPeak=0;
+for(let t=0;t<6;t+=1/60){T.animateDog(1/60);
+ lidPeak=Math.max(lidPeak,T.dogParts.eyes[0].lid.scale.y);}
+check('velocidad de animación suavizada',T.dogParts.animSpeed>10,
+ 'animSpeed='+T.dogParts.animSpeed.toFixed(2));
+check('parpadeo suave sin pasar de base×2.6',lidPeak>0.014&&lidPeak<=0.014*2.6+1e-9,
+ 'pico='+lidPeak.toFixed(4));
 
 console.log(failures?('\n'+failures+' FALLOS'):'\nTODO PASS');
 process.exit(failures?1:0);

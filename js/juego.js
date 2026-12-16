@@ -52,22 +52,60 @@ function canvasTex(w,h,draw,rx,ry){
  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=16;return t;
 }
 const rndTex=mulberry(99);
-function furTexture(base,stripe,light){
+function furTexture(base,stripe,light,mid){
  return canvasTex(1024,1024,(g,w,h)=>{
   g.fillStyle=base;g.fillRect(0,0,w,h);
-  for(let i=0;i<150;i++){const x=rndTex()*w;g.strokeStyle=stripe;g.globalAlpha=0.25+rndTex()*0.5;
-   g.lineWidth=3+rndTex()*16;g.beginPath();g.moveTo(x,-20);
-   g.bezierCurveTo(x+40-rndTex()*80,h*0.33,x+60-rndTex()*120,h*0.66,x+30-rndTex()*60,h+20);g.stroke();}
+  // capa base con variación cálida (evita el color plano de juguete)
+  for(let i=0;i<240;i++){g.fillStyle=mid||light;g.globalAlpha=0.05+rndTex()*0.10;
+   g.beginPath();g.ellipse(rndTex()*w,rndTex()*h,40+rndTex()*150,18+rndTex()*70,rndTex()*3,0,TAU);g.fill();}
+  // rayas atigradas irregulares, en dos pasadas (ancha suave + núcleo oscuro)
+  for(let pass=0;pass<2;pass++)for(let i=0;i<170;i++){const x=rndTex()*w;
+   g.strokeStyle=stripe;g.globalAlpha=(pass?0.30:0.14)+rndTex()*0.34;
+   g.lineWidth=(pass?2:7)+rndTex()*(pass?7:18);g.lineCap='round';
+   g.beginPath();g.moveTo(x,-24);
+   g.bezierCurveTo(x+46-rndTex()*92,h*0.3,x+70-rndTex()*140,h*0.62,x+34-rndTex()*68,h+24);g.stroke();}
   g.globalAlpha=1;
-  for(let i=0;i<26000;i++){const x=rndTex()*w,y=rndTex()*h,l=5+rndTex()*11,a=1.2+(rndTex()-0.5)*0.7;
-   g.strokeStyle=rndTex()<0.5?light:stripe;g.globalAlpha=0.10+rndTex()*0.22;g.lineWidth=1;
+  // pelo fino direccional: subpelo claro + pelos de guarda oscuros
+  for(let i=0;i<52000;i++){const x=rndTex()*w,y=rndTex()*h,l=5+rndTex()*13,a=1.25+(rndTex()-0.5)*0.62;
+   const r=rndTex();g.strokeStyle=r<0.42?light:(r<0.78?stripe:(mid||light));
+   g.globalAlpha=0.08+rndTex()*0.24;g.lineWidth=rndTex()<0.12?1.6:1;
    g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();}
   g.globalAlpha=1;
  });
 }
-const brindleTex=furTexture('#7a4a28','#2b170c','#a8733f');
-const brindleBump=furTexture('#808080','#3a3a3a','#c8c8c8');
-const whiteFurTex=furTexture('#f4efe6','#cfc4b2','#ffffff');
+function irisTexture(){
+ return canvasTex(256,256,(g,w,h)=>{
+  const gr=g.createRadialGradient(128,128,8,128,128,128);
+  gr.addColorStop(0,'#1a0d04');gr.addColorStop(0.34,'#5a3208');
+  gr.addColorStop(0.62,'#a86414');gr.addColorStop(0.86,'#d99a35');gr.addColorStop(1,'#3a1e06');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  for(let i=0;i<900;i++){const a=rndTex()*TAU,r0=34+rndTex()*30,r1=82+rndTex()*42;
+   g.strokeStyle=rndTex()<0.5?'rgba(255,205,110,.55)':'rgba(45,20,4,.6)';
+   g.lineWidth=1+rndTex()*1.6;g.beginPath();
+   g.moveTo(128+Math.cos(a)*r0,128+Math.sin(a)*r0);
+   g.lineTo(128+Math.cos(a)*r1,128+Math.sin(a)*r1);g.stroke();}
+ });
+}
+function tongueTexture(){
+ return canvasTex(256,256,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,'#ef8ba0');gr.addColorStop(0.55,'#e56b84');gr.addColorStop(1,'#c94f6c');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  for(let i=0;i<5000;i++){g.fillStyle=rndTex()<0.5?'rgba(255,200,212,.5)':'rgba(160,45,75,.35)';
+   g.fillRect(rndTex()*w,rndTex()*h,2,2);}
+  g.fillStyle='rgba(150,40,68,.55)';g.fillRect(w/2-3,0,6,h); // surco central
+ });
+}
+const brindleTex=furTexture('#7c4c29','#2b170c','#b07c44','#96602f');
+brindleTex.repeat.set(2,2);
+const brindleBump=furTexture('#808080','#3a3a3a','#c8c8c8','#9a9a9a');
+brindleBump.repeat.set(2,2);
+const whiteFurTex=furTexture('#f6f1e8','#d8cbb8','#ffffff','#eee4d2');
+whiteFurTex.repeat.set(2,2);
+const whiteBump=furTexture('#8a8a8a','#666666','#d8d8d8','#a8a8a8');
+whiteBump.repeat.set(2,2);
+const irisTex=irisTexture();
+const tongueTex=tongueTexture();
 function grassTexture(L){
  return canvasTex(1024,1024,(g,w,h)=>{
   g.fillStyle=L.grass;g.fillRect(0,0,w,h);
@@ -159,14 +197,25 @@ function envCube(){
 
 // ---------- Materiales ----------
 const MAT={
- brindle:new THREE.MeshStandardMaterial({map:brindleTex,bumpMap:brindleBump,bumpScale:0.6,roughness:0.82}),
- white:new THREE.MeshStandardMaterial({map:whiteFurTex,bumpMap:brindleBump,bumpScale:0.35,roughness:0.85}),
- patch:new THREE.MeshStandardMaterial({map:brindleTex,color:0x9a6a42,bumpMap:brindleBump,bumpScale:0.4,roughness:0.85}),
- pink:new THREE.MeshStandardMaterial({color:0xd98a94,roughness:0.55}),
- nose:new THREE.MeshPhysicalMaterial({color:0x111114,roughness:0.22,clearcoat:1,clearcoatRoughness:0.18}),
- eye:new THREE.MeshPhysicalMaterial({color:0x2a1608,roughness:0.08,clearcoat:1}),
- claw:new THREE.MeshStandardMaterial({color:0x2e2a26,roughness:0.4}),
- tongue:new THREE.MeshStandardMaterial({color:0xe56b84,roughness:0.35}),
+ brindle:new THREE.MeshPhysicalMaterial({map:brindleTex,bumpMap:brindleBump,bumpScale:0.35,
+  roughness:0.78,sheen:0.65,sheenRoughness:0.55,sheenColor:new THREE.Color(0xc98d4e)}),
+ brindleDark:new THREE.MeshPhysicalMaterial({map:brindleTex,color:0x8a6844,bumpMap:brindleBump,bumpScale:0.3,
+  roughness:0.82,sheen:0.5,sheenRoughness:0.6,sheenColor:new THREE.Color(0xa8733f)}),
+ white:new THREE.MeshPhysicalMaterial({map:whiteFurTex,bumpMap:whiteBump,bumpScale:0.22,
+  roughness:0.8,sheen:0.7,sheenRoughness:0.5,sheenColor:new THREE.Color(0xffffff)}),
+ patch:new THREE.MeshPhysicalMaterial({map:brindleTex,color:0xa8784c,bumpMap:brindleBump,bumpScale:0.3,
+  roughness:0.8,sheen:0.6,sheenRoughness:0.55,sheenColor:new THREE.Color(0xc98d4e)}),
+ pink:new THREE.MeshPhysicalMaterial({color:0xd98a94,roughness:0.5,sheen:0.4,sheenColor:new THREE.Color(0xffc4cc)}),
+ pad:new THREE.MeshPhysicalMaterial({color:0x9a5a62,roughness:0.42,clearcoat:0.35,clearcoatRoughness:0.5}),
+ nose:new THREE.MeshPhysicalMaterial({color:0x111114,roughness:0.18,clearcoat:1,clearcoatRoughness:0.12}),
+ nostril:new THREE.MeshStandardMaterial({color:0x000000,roughness:0.65}),
+ eye:new THREE.MeshPhysicalMaterial({color:0x2a1608,roughness:0.05,clearcoat:1,clearcoatRoughness:0.05}),
+ iris:new THREE.MeshPhysicalMaterial({map:irisTex,roughness:0.12,clearcoat:1,clearcoatRoughness:0.08}),
+ sclera:new THREE.MeshPhysicalMaterial({color:0xf6efe4,roughness:0.18,clearcoat:0.8}),
+ mouth:new THREE.MeshStandardMaterial({color:0x4a2c22,roughness:0.6}),
+ tooth:new THREE.MeshPhysicalMaterial({color:0xfffaf0,roughness:0.22,clearcoat:0.6}),
+ claw:new THREE.MeshPhysicalMaterial({color:0x2e2a26,roughness:0.32,clearcoat:0.5}),
+ tongue:new THREE.MeshPhysicalMaterial({map:tongueTex,roughness:0.3,clearcoat:0.55,clearcoatRoughness:0.35}),
  collar:new THREE.MeshStandardMaterial({color:0xe2483d,roughness:0.5}),
  wood:new THREE.MeshStandardMaterial({map:woodTex,roughness:0.85}),
  trunk:new THREE.MeshStandardMaterial({color:0x7a4f2c,roughness:0.95}),
@@ -197,97 +246,189 @@ function ellip(rx,ry,rz,mat,x,y,z,parent,seg){
 }
 function buildBicho(){
  const body=new THREE.Group();body.position.y=0.50;dog.add(body);dogParts.body=body;
- ellip(0.205,0.235,0.30,MAT.brindle,0,0,0.16,body,44);
- ellip(0.19,0.205,0.30,MAT.brindle,0,0.015,-0.14,body,44);
- ellip(0.20,0.22,0.20,MAT.brindle,0,0.02,-0.34,body,40);
- ellip(0.16,0.19,0.16,MAT.white,0,-0.10,0.30,body,36);
- ellip(0.13,0.15,0.13,MAT.white,0,-0.16,0.16,body,32);
+ // --- Torso AmStaff: pecho profundo, cintura recogida, grupa musculosa ---
+ ellip(0.205,0.238,0.30,MAT.brindle,0,0.005,0.17,body,48);            // caja torácica
+ ellip(0.185,0.205,0.27,MAT.brindle,0,0.025,-0.10,body,44);           // abdomen (más estrecho)
+ ellip(0.198,0.222,0.21,MAT.brindle,0,0.03,-0.34,body,44);            // grupa
+ ellip(0.155,0.10,0.34,MAT.brindle,0,0.185,-0.08,body,36);            // línea del lomo
+ ellip(0.165,0.195,0.17,MAT.white,0,-0.095,0.32,body,40);             // pecho blanco
+ ellip(0.135,0.155,0.14,MAT.white,0,-0.165,0.18,body,36);             // pecho bajo blanco
+ ellip(0.105,0.12,0.20,MAT.white,0,-0.175,-0.06,body,30);             // barriga clara
  [-1,1].forEach(s=>{
-  ellip(0.105,0.17,0.16,MAT.brindle,s*0.155,-0.05,0.24,body,32);
-  ellip(0.12,0.20,0.19,MAT.brindle,s*0.16,-0.04,-0.34,body,34);
+  const sh=ellip(0.105,0.175,0.165,MAT.brindle,s*0.158,-0.045,0.25,body,36); // hombro
+  sh.rotation.x=0.18;
+  ellip(0.085,0.13,0.13,MAT.brindleDark,s*0.165,0.085,0.20,body,30); // escápula
+  const th=ellip(0.125,0.205,0.20,MAT.brindle,s*0.162,-0.035,-0.35,body,38); // muslo
+  th.rotation.x=-0.22;
+  ellip(0.09,0.14,0.14,MAT.brindleDark,s*0.17,0.09,-0.42,body,30);   // grupa lateral
  });
- const neck=ellip(0.155,0.19,0.20,MAT.brindle,0,0.13,0.42,body,40);
- neck.rotation.x=0.5;
- ellip(0.115,0.15,0.14,MAT.white,0,0.05,0.48,body,32);
- const collar=mesh(new THREE.TorusGeometry(0.165,0.028,14,40),MAT.collar,0,0.16,0.44,body);
+ // cuello grueso de AmStaff + papada blanca
+ const neck=ellip(0.16,0.20,0.21,MAT.brindle,0,0.14,0.43,body,44);
+ neck.rotation.x=0.52;
+ [-1,1].forEach(s=>{const tr=ellip(0.085,0.14,0.15,MAT.brindle,s*0.115,0.16,0.40,body,30);
+  tr.rotation.z=s*0.35;tr.rotation.x=0.4;});
+ ellip(0.12,0.16,0.15,MAT.white,0,0.04,0.50,body,36);
+ const collar=mesh(new THREE.TorusGeometry(0.17,0.03,16,48),MAT.collar,0,0.175,0.455,body);
  collar.rotation.x=Math.PI/2-0.45;
- const tag=mesh(new THREE.CylinderGeometry(0.035,0.035,0.008,24),
-  new THREE.MeshStandardMaterial({color:0xffd23f,metalness:1,roughness:0.22}),0,-0.015,0.575,body);
+ const collarTrim=mesh(new THREE.TorusGeometry(0.172,0.009,10,48),
+  new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.5}),0,0.175,0.455,body);
+ collarTrim.rotation.x=Math.PI/2-0.45;
+ const tag=mesh(new THREE.CylinderGeometry(0.037,0.037,0.009,28),
+  new THREE.MeshStandardMaterial({color:0xffd23f,metalness:1,roughness:0.2}),0,-0.01,0.59,body);
  tag.rotation.x=Math.PI/2-0.3;
- const head=new THREE.Group();head.position.set(0,0.30,0.56);body.add(head);dogParts.head=head;
- ellip(0.165,0.155,0.165,MAT.white,0,0,0,head,48);
- ellip(0.15,0.13,0.14,MAT.white,0,-0.045,0.045,head,40);
- [-1,1].forEach(s=>ellip(0.075,0.095,0.10,MAT.white,s*0.105,-0.075,-0.01,head,30));
- // SOLO parche marrón alrededor del ojo IZQUIERDO de Bicho (+x local al mirar +z)
- const patch=ellip(0.088,0.095,0.075,MAT.patch,0.088,0.035,0.095,head,36);
- patch.rotation.z=-0.25;patch.rotation.y=0.35;
- ellip(0.06,0.07,0.05,MAT.patch,0.115,0.10,0.045,head,28);
- ellip(0.105,0.085,0.13,MAT.white,0,-0.055,0.16,head,40);
- ellip(0.085,0.06,0.10,MAT.white,0,-0.115,0.155,head,32);
- const jaw=ellip(0.07,0.045,0.11,MAT.white,0,-0.155,0.13,head,28);dogParts.jaw=jaw;
- const mr=mulberry(7);
- for(let i=0;i<26;i++){const a=mr()*TAU,r=0.02+mr()*0.075;
-  const s=ellip(0.006+mr()*0.009,0.004+mr()*0.006,0.004,MAT.pink,
-   Math.cos(a)*r,-0.03+Math.sin(a)*r*0.7,0.255+mr()*0.02,head,10);s.castShadow=false;}
- ellip(0.058,0.045,0.045,MAT.nose,0,-0.015,0.285,head,36);
- [-1,1].forEach(s=>ellip(0.016,0.012,0.012,MAT.nose,s*0.026,-0.028,0.322,head,16));
- ellip(0.02,0.008,0.006,new THREE.MeshBasicMaterial({color:0xdff4ff}),-0.02,0.012,0.326,head,12).castShadow=false;
- const tongue=ellip(0.038,0.012,0.085,MAT.tongue,0,-0.175,0.20,head,24);
- tongue.rotation.x=0.35;dogParts.tongue=tongue;
+ ellip(0.016,0.016,0.006,MAT.collar,0,-0.01,0.598,body,14).castShadow=false;
+ // --- Cabeza ancha, blanca, con stop marcado ---
+ const head=new THREE.Group();head.position.set(0,0.315,0.58);body.add(head);dogParts.head=head;
+ ellip(0.172,0.16,0.17,MAT.white,0,0.005,-0.01,head,52);              // cráneo
+ ellip(0.155,0.135,0.145,MAT.white,0,-0.045,0.04,head,44);            // cara
+ ellip(0.13,0.075,0.11,MAT.white,0,0.115,0.045,head,36);              // frente
  [-1,1].forEach(s=>{
-  const f=mesh(new THREE.ConeGeometry(0.011,0.04,12),
-   new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.3}),s*0.055,-0.155,0.235,head);
-  f.rotation.x=Math.PI;
+  ellip(0.082,0.105,0.105,MAT.white,s*0.112,-0.075,-0.015,head,34);  // mejilla
+  const mass=ellip(0.062,0.085,0.09,MAT.white,s*0.125,-0.115,0.055,head,30); // masetero
+  mass.rotation.z=s*0.2;
+  ellip(0.045,0.03,0.06,MAT.white,s*0.085,0.085,0.10,head,24);       // arco superciliar
  });
+ // SOLO parche marrón alrededor del ojo IZQUIERDO de Bicho (+x local al mirar +z),
+ // con borde irregular de lóbulos para que no parezca una pegatina
+ const patch=ellip(0.09,0.098,0.078,MAT.patch,0.09,0.038,0.095,head,40);
+ patch.rotation.z=-0.25;patch.rotation.y=0.35;
+ [[0.128,0.105,0.05,0.058],[0.145,0.02,0.045,0.05],[0.105,-0.035,0.085,0.052],
+  [0.055,0.125,0.07,0.05],[0.15,0.085,0.015,0.045]].forEach(q=>{
+  const lobe=ellip(q[3],q[3]*1.12,q[3]*0.8,MAT.patch,q[0],q[1],q[2],head,26);
+  lobe.rotation.y=0.4;});
+ // hocico blanco, ancho y corto, con puente nasal
+ ellip(0.108,0.088,0.135,MAT.white,0,-0.052,0.165,head,44);
+ ellip(0.088,0.062,0.105,MAT.white,0,-0.112,0.16,head,36);
+ const bridge=ellip(0.052,0.045,0.12,MAT.white,0,0.008,0.175,head,30);
+ bridge.rotation.x=0.28;
+ const jaw=ellip(0.075,0.048,0.115,MAT.white,0,-0.158,0.135,head,32);dogParts.jaw=jaw;
+ ellip(0.05,0.032,0.06,MAT.white,0,-0.185,0.17,head,24);              // barbilla
+ // línea de la boca
+ const mouth=ellip(0.082,0.009,0.05,MAT.mouth,0,-0.138,0.225,head,24);
+ mouth.castShadow=false;
+ [-1,1].forEach(s=>{const mc=ellip(0.03,0.007,0.035,MAT.mouth,s*0.082,-0.128,0.185,head,16);
+  mc.rotation.y=s*0.6;mc.castShadow=false;});
+ // motitas rosas del hocico
+ const mr=mulberry(7);
+ for(let i=0;i<34;i++){const a=mr()*TAU,r=0.018+mr()*0.08;
+  const s=ellip(0.005+mr()*0.009,0.004+mr()*0.006,0.004,MAT.pink,
+   Math.cos(a)*r,-0.028+Math.sin(a)*r*0.68,0.262+mr()*0.022,head,10);s.castShadow=false;}
+ // nariz negra grande y húmeda, con lóbulos y fosas
+ ellip(0.062,0.048,0.048,MAT.nose,0,-0.012,0.29,head,40);
+ [-1,1].forEach(s=>{
+  ellip(0.03,0.034,0.034,MAT.nose,s*0.034,-0.02,0.305,head,24);
+  const no=ellip(0.014,0.017,0.01,MAT.nostril,s*0.028,-0.026,0.332,head,16);
+  no.rotation.y=s*0.5;no.castShadow=false;
+ });
+ ellip(0.008,0.03,0.008,MAT.nose,0,-0.062,0.30,head,12).castShadow=false; // surco nasal
+ ellip(0.022,0.009,0.006,new THREE.MeshBasicMaterial({color:0xeaf7ff}),-0.022,0.016,0.334,head,12).castShadow=false;
+ ellip(0.009,0.005,0.004,new THREE.MeshBasicMaterial({color:0xffffff}),0.026,0.004,0.336,head,10).castShadow=false;
+ // lengua con surco (textura) — escala base guardada por ellip
+ const tongue=ellip(0.04,0.012,0.09,MAT.tongue,0,-0.178,0.205,head,28);
+ tongue.rotation.x=0.38;dogParts.tongue=tongue;
+ // colmillos e incisivos
+ [-1,1].forEach(s=>{
+  const f=mesh(new THREE.ConeGeometry(0.012,0.045,14),MAT.tooth,s*0.056,-0.158,0.24,head);
+  f.rotation.x=Math.PI;
+  const f2=mesh(new THREE.ConeGeometry(0.008,0.028,12),MAT.tooth,s*0.03,-0.15,0.255,head);
+  f2.rotation.x=Math.PI;
+ });
+ for(let i=-1;i<=1;i++)ellip(0.011,0.016,0.008,MAT.tooth,i*0.02,-0.148,0.262,head,10).castShadow=false;
+ // bigotes sutiles
+ [-1,1].forEach(s=>{for(let i=0;i<5;i++){
+  const w=mesh(new THREE.CylinderGeometry(0.0016,0.0007,0.15,5),
+   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55}),
+   s*0.115,-0.055-i*0.016,0.24,head);
+  w.rotation.z=s*(Math.PI/2-0.22+i*0.1);w.rotation.y=s*-0.35;w.castShadow=false;}});
+ // --- Ojos ámbar con iris texturizado, doble brillo y párpados ---
  dogParts.eyes=[];
  [-1,1].forEach(s=>{
-  const g=new THREE.Group();g.position.set(s*0.088,0.035,0.145);head.add(g);
-  ellip(0.030,0.032,0.026,MAT.eye,0,0,0,g,28);
-  ellip(0.017,0.019,0.010,new THREE.MeshStandardMaterial({color:0x8a4d16,roughness:0.15}),0,0,0.020,g,20);
-  ellip(0.0085,0.0095,0.006,new THREE.MeshBasicMaterial({color:0x050505}),0,0,0.028,g,14).castShadow=false;
-  ellip(0.006,0.006,0.004,new THREE.MeshBasicMaterial({color:0xffffff}),0.009,0.011,0.031,g,10).castShadow=false;
-  const lid=ellip(0.034,0.014,0.028,s>0?MAT.patch:MAT.white,0,0.028,-0.002,g,20);
-  lid.rotation.x=-0.35;dogParts.eyes.push({g,lid});
-  const brow=ellip(0.042,0.016,0.03,s>0?MAT.patch:MAT.white,s*0.004,0.062,0.012,g,18);
+  const g=new THREE.Group();g.position.set(s*0.09,0.038,0.148);head.add(g);
+  g.rotation.y=s*0.22;
+  ellip(0.033,0.035,0.028,MAT.sclera,0,0,-0.004,g,32);
+  ellip(0.027,0.03,0.024,MAT.eye,0,0,0.004,g,32);
+  ellip(0.019,0.021,0.011,MAT.iris,0,0,0.021,g,28);
+  ellip(0.0095,0.0105,0.006,new THREE.MeshBasicMaterial({color:0x050505}),0,0,0.03,g,16).castShadow=false;
+  ellip(0.007,0.007,0.004,new THREE.MeshBasicMaterial({color:0xffffff}),0.01,0.012,0.033,g,12).castShadow=false;
+  ellip(0.0035,0.0035,0.003,new THREE.MeshBasicMaterial({color:0xdff2ff}),-0.009,-0.008,0.032,g,10).castShadow=false;
+  const lid=ellip(0.036,0.014,0.03,s>0?MAT.patch:MAT.white,0,0.03,-0.002,g,24);
+  lid.rotation.x=-0.35;
+  const lidLow=ellip(0.032,0.009,0.026,s>0?MAT.patch:MAT.white,0,-0.03,0.002,g,20);
+  lidLow.rotation.x=0.3;
+  dogParts.eyes.push({g,lid,lidLow});
+  const brow=ellip(0.045,0.017,0.032,s>0?MAT.patch:MAT.white,s*0.004,0.066,0.012,g,20);
   brow.rotation.z=s*-0.18;
  });
+ // --- Orejas grandes levantadas, con borde e interior rosado ---
  [-1,1].forEach(s=>{
-  const ear=new THREE.Group();ear.position.set(s*0.105,0.135,-0.02);head.add(ear);
-  const outer=mesh(new THREE.ConeGeometry(0.062,0.19,26),s>0?MAT.patch:MAT.white,0,0.085,0,ear);
-  outer.scale.set(1,1,0.52);outer.userData.baseScale={x:1,y:1,z:0.52};outer.rotation.z=s*-0.14;
-  const inner=mesh(new THREE.ConeGeometry(0.042,0.145,22),MAT.pink,0,0.07,0.020,ear);
-  inner.scale.set(1,1,0.34);inner.userData.baseScale={x:1,y:1,z:0.34};inner.rotation.z=s*-0.14;
+  const ear=new THREE.Group();ear.position.set(s*0.108,0.145,-0.025);head.add(ear);
+  ellip(0.055,0.045,0.045,s>0?MAT.patch:MAT.white,0,0.005,0,ear,24); // base muscular
+  const outer=mesh(new THREE.ConeGeometry(0.066,0.205,30),s>0?MAT.patch:MAT.white,0,0.095,0,ear);
+  outer.scale.set(1,1,0.5);outer.userData.baseScale={x:1,y:1,z:0.5};outer.rotation.z=s*-0.13;
+  const rim=mesh(new THREE.ConeGeometry(0.07,0.21,30),
+   new THREE.MeshStandardMaterial({color:s>0?0x5e3a1e:0xd8cbb8,roughness:0.9}),0,0.092,-0.008,ear);
+  rim.scale.set(1,1,0.42);rim.userData.baseScale={x:1,y:1,z:0.42};rim.rotation.z=s*-0.13;
+  const inner=mesh(new THREE.ConeGeometry(0.045,0.155,24),MAT.pink,0,0.078,0.022,ear);
+  inner.scale.set(1,1,0.32);inner.userData.baseScale={x:1,y:1,z:0.32};inner.rotation.z=s*-0.13;
+  const inner2=mesh(new THREE.ConeGeometry(0.026,0.10,18),
+   new THREE.MeshStandardMaterial({color:0xe8a8b2,roughness:0.6}),0,0.058,0.03,ear);
+  inner2.scale.set(1,1,0.3);inner2.userData.baseScale={x:1,y:1,z:0.3};inner2.rotation.z=s*-0.13;
   ear.rotation.z=s*0.10;ear.rotation.x=-0.06;
-  dogParts.ears.push({g:ear,side:s,vel:0,ang:0});
+  dogParts.ears.push({g:ear,side:s,vel:0,ang:0,velZ:0,angZ:0});
  });
+ // --- Patas: muslo/antebrazo, muñeca, 4 dedos con uñas y almohadillas ---
  function leg(x,z,front,whitePaw){
   const hip=new THREE.Group();hip.position.set(x,-0.10,z);body.add(hip);
-  ellip(front?0.062:0.085,front?0.15:0.17,front?0.075:0.11,MAT.brindle,0,-0.11,front?0:-0.01,hip,30);
-  const knee=new THREE.Group();knee.position.set(0,-0.22,front?0.005:0.03);hip.add(knee);
-  ellip(0.042,0.115,0.05,whitePaw?MAT.white:MAT.brindle,0,-0.085,0,knee,26);
-  const paw=new THREE.Group();paw.position.set(0,-0.175,0.005);knee.add(paw);
-  ellip(0.052,0.034,0.075,whitePaw?MAT.white:MAT.brindle,0,-0.012,0.028,paw,26);
-  for(let i=-1;i<=1;i++){
-   ellip(0.016,0.016,0.034,whitePaw?MAT.white:MAT.brindle,i*0.030,-0.022,0.088,paw,14);
-   const claw=mesh(new THREE.ConeGeometry(0.007,0.026,10),MAT.claw,i*0.030,-0.028,0.118,paw);
-   claw.rotation.x=Math.PI/2+0.5;
+  const upper=ellip(front?0.066:0.09,front?0.155:0.18,front?0.082:0.12,MAT.brindle,0,-0.11,front?0:-0.012,hip,34);
+  upper.rotation.x=front?0.06:-0.14;
+  if(!front)ellip(0.06,0.11,0.085,MAT.brindleDark,0,-0.16,0.035,hip,26); // gemelo trasero
+  const knee=new THREE.Group();knee.position.set(0,-0.225,front?0.008:0.035);hip.add(knee);
+  const fore=ellip(0.044,0.12,0.052,whitePaw?MAT.white:MAT.brindle,0,-0.085,0,knee,30);
+  fore.rotation.x=front?-0.05:0.1;
+  ellip(0.04,0.045,0.046,whitePaw?MAT.white:MAT.brindle,0,-0.175,0.004,knee,24); // muñeca/corvejón
+  const paw=new THREE.Group();paw.position.set(0,-0.185,0.006);knee.add(paw);
+  ellip(0.054,0.035,0.078,whitePaw?MAT.white:MAT.brindle,0,-0.012,0.03,paw,30);
+  for(let i=0;i<4;i++){const tx=(i-1.5)*0.027;
+   const toe=ellip(0.0155,0.017,0.036,whitePaw?MAT.white:MAT.brindle,tx,-0.02,0.092,paw,16);
+   toe.rotation.y=(i-1.5)*0.1;
+   const claw=mesh(new THREE.ConeGeometry(0.0075,0.028,10),MAT.claw,tx,-0.028,0.124,paw);
+   claw.rotation.x=Math.PI/2+0.55;
+   ellip(0.011,0.008,0.014,MAT.pad,tx,-0.04,0.088,paw,12).castShadow=false; // almohadilla dedo
   }
-  ellip(0.020,0.014,0.02,MAT.pink,0,-0.040,0.02,paw,14);
+  ellip(0.024,0.013,0.03,MAT.pad,0,-0.042,0.028,paw,16).castShadow=false;    // almohadilla principal
+  if(front){ // espolón interior
+   ellip(0.013,0.02,0.016,MAT.white,-Math.sign(x)*0.045,-0.1,0.01,knee,12);
+   const dc=mesh(new THREE.ConeGeometry(0.006,0.02,8),MAT.claw,-Math.sign(x)*0.05,-0.125,0.014,knee);
+   dc.rotation.x=Math.PI/2+0.4;
+  }
   const L={hip,knee,paw,front,phase:0};dogParts.legs.push(L);return L;
  }
- leg(-0.135,0.27,true,true);
- leg( 0.135,0.27,true,true);
- leg(-0.145,-0.36,false,false);
- leg( 0.145,-0.36,false,true);
- dogParts.tailBase=new THREE.Group();dogParts.tailBase.position.set(0,0.10,-0.50);body.add(dogParts.tailBase);
+ leg(-0.138,0.28,true,true);   // delantera izquierda blanca
+ leg( 0.138,0.28,true,true);   // delantera derecha blanca
+ leg(-0.148,-0.37,false,false);
+ leg( 0.148,-0.37,false,false);
+ // --- Cola segmentada con punta blanca ---
+ dogParts.tailBase=new THREE.Group();dogParts.tailBase.position.set(0,0.115,-0.52);body.add(dogParts.tailBase);
+ ellip(0.05,0.05,0.07,MAT.brindle,0,0.01,-0.02,dogParts.tailBase,24);
  let parent=dogParts.tailBase;
- for(let i=0;i<5;i++){
-  const seg=new THREE.Group();seg.position.set(0,i?0.015:0,i?-0.085:0);parent.add(seg);
-  const r=0.034-i*0.0045;
-  ellip(r,r,0.055,i>=4?MAT.white:MAT.brindle,0,0.008,-0.04,seg,20);
+ for(let i=0;i<7;i++){
+  const seg=new THREE.Group();seg.position.set(0,i?0.012:0,i?-0.068:0);parent.add(seg);
+  const r=0.037-i*0.0042;
+  ellip(r,r*0.96,0.05,i>=5?MAT.white:MAT.brindle,0,0.006,-0.034,seg,22);
   dogParts.tail.push(seg);parent=seg;
  }
  dog.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;}});
+ // luz de contorno cálida que sigue a Bicho (separa del fondo, estilo Pokémon)
+ dogParts.rim=new THREE.DirectionalLight(0xffe2b0,1.15);
+ dogParts.rim.position.set(-6,7,-8);scene.add(dogParts.rim);scene.add(dogParts.rim.target);
+ dogParts.fill=new THREE.DirectionalLight(0xbfe2ff,0.5);
+ dogParts.fill.position.set(6,4,8);scene.add(dogParts.fill);scene.add(dogParts.fill.target);
+ // sombra de contacto suave bajo Bicho (geometría, sin escalar >1)
+ const contact=new THREE.Mesh(new THREE.CircleGeometry(0.62,36),
+  new THREE.MeshBasicMaterial({map:haloTex,color:0x1d3a14,transparent:true,opacity:0.34,depthWrite:false}));
+ contact.rotation.x=-Math.PI/2;contact.position.y=0.015;scene.add(contact);
+ dogParts.contact=contact;
+ dogParts.animSpeed=0;dogParts.prevYaw=0;dogParts.blinkPhase=0;dogParts.squash=0;dogParts.wasGrounded=true;
 }
 buildBicho();
 
@@ -1046,59 +1187,131 @@ function updateWorld(dt){
 let animT=0;
 function animateDog(dt){
  animT+=dt;
- const speed=P.speed;
+ // velocidad suavizada: las transiciones de marcha no dan tirones
+ const blendK=Math.min(1,dt*5.5);
+ dogParts.animSpeed=lerp(dogParts.animSpeed||0,P.speed,blendK);
+ const speed=dogParts.animSpeed;
  const run=clamp(speed/11.5,0,1);
- P.runPhase+=dt*(2.2+speed*1.55);
+ const trot=clamp((speed-2.2)/4.5,0,1);          // peso del trote
+ const gallopW=clamp((speed-8.2)/2.6,0,1);       // peso del galope
+ P.runPhase+=dt*(2.0+speed*1.5);
  const ph=P.runPhase;
  dog.position.copy(P.pos);
  dog.rotation.y=P.yaw;
+ // inclinación al girar (lean) según velocidad de giro
+ let yawVel=0;
+ if(dt>0){let d=(P.yaw-(dogParts.prevYaw||0))%TAU;
+  if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;yawVel=d/dt;}
+ dogParts.prevYaw=P.yaw;
+ dogParts.lean=lerp(dogParts.lean||0,clamp(-yawVel*0.055,-0.22,0.22)*clamp(speed/6,0,1),Math.min(1,dt*6));
  const body=dogParts.body;
- const gallop=speed>8.6;
- body.position.y=0.50+Math.sin(ph*2)*(0.012+run*0.045)+(P.grounded?0:0.03);
- body.rotation.x=gallop?Math.sin(ph)*0.13:(speed>0.5?Math.sin(ph*2)*0.025:Math.sin(animT*1.8)*0.012);
- body.rotation.z=speed>0.5?Math.sin(ph)*0.035:0;
- const breath=1+Math.sin(animT*2.1)*0.012*(1-run);
- body.scale.set(breath,1,1);
- const phases=gallop?[0,0.35,Math.PI,Math.PI+0.35]:[0,Math.PI,Math.PI,0];
+ // aterrizaje: pequeño squash elástico (solo el grupo, nunca escalas de malla)
+ if(P.grounded&&!dogParts.wasGrounded)dogParts.squash=1;
+ dogParts.wasGrounded=P.grounded;
+ dogParts.squash=Math.max(0,(dogParts.squash||0)-dt*5);
+ const squash=1-Math.sin(Math.min(1,dogParts.squash)*Math.PI)*0.07;
+ const bounce=Math.sin(ph*2)*(0.010+run*0.04)+gallopW*Math.sin(ph)*0.055;
+ body.position.y=0.50+bounce+(P.grounded?0:0.035);
+ body.rotation.x=gallopW*Math.sin(ph+0.4)*0.14
+  +(1-gallopW)*(speed>0.5?Math.sin(ph*2+0.3)*0.028:Math.sin(animT*1.8)*0.01)
+  +(P.grounded?0:-0.1);
+ body.rotation.z=(speed>0.5?Math.sin(ph)*0.032*(1-gallopW*0.6):0)+dogParts.lean;
+ body.rotation.y=speed>0.5?Math.sin(ph)*0.03:0;
+ // respiración: pecho que se expande, más rápido tras correr
+ const breathRate=2.0+run*5.5;
+ const breath=1+Math.sin(animT*breathRate)*0.014*(1-run*0.55);
+ body.scale.set(breath,squash*(2-breath)*0.5+0.5,1);
+ // --- Patas: mezcla paseo (4 tiempos) → trote (diagonales) → galope ---
+ const walkPh=[0,Math.PI,Math.PI*1.5,Math.PI*0.5];
+ const trotPh=[0,Math.PI,Math.PI,0];
+ const gallopPh=[0,0.4,Math.PI,Math.PI+0.4];
  dogParts.legs.forEach((leg,i)=>{
-  const p=ph+phases[i];
-  const swing=speed>0.4?Math.sin(p)*(0.42+run*0.5):0;
-  leg.hip.rotation.x=lerp(leg.hip.rotation.x,P.grounded?swing:(leg.front?-0.55:0.45),Math.min(1,dt*18));
-  const bend=speed>0.4?Math.max(0,Math.sin(p-0.9))*(0.55+run*0.65):0.04;
-  leg.knee.rotation.x=lerp(leg.knee.rotation.x,P.grounded?(leg.front?bend:-bend*0.8):(leg.front?0.7:-0.5),Math.min(1,dt*18));
-  leg.paw.rotation.x=-(leg.hip.rotation.x+leg.knee.rotation.x)*0.55;
+  let phase=walkPh[i]*(1-trot)+trotPh[i]*trot;
+  phase=phase*(1-gallopW)+gallopPh[i]*gallopW;
+  const p=ph+phase;
+  const amp=speed>0.35?(0.34+run*0.58):0;
+  // balanceo asimétrico: avance rápido, apoyo más largo
+  const swing=Math.sin(p)*amp+Math.sin(p*2)*amp*0.12;
+  const airHip=leg.front?-0.6:0.5;
+  leg.hip.rotation.x=lerp(leg.hip.rotation.x,P.grounded?swing:airHip,Math.min(1,dt*20));
+  // flexión: delantera pliega al avanzar; trasera empuja con el corvejón
+  const lift=Math.max(0,Math.sin(p-1.05));
+  const bend=speed>0.35?lift*(0.5+run*0.75):0.05;
+  const airKnee=leg.front?0.75:-0.55;
+  leg.knee.rotation.x=lerp(leg.knee.rotation.x,
+   P.grounded?(leg.front?bend:-bend*0.85):airKnee,Math.min(1,dt*20));
+  // zarpa: se mantiene plana en apoyo y se relaja en el aire
+  const pawTarget=-(leg.hip.rotation.x+leg.knee.rotation.x)*0.6
+   +(speed>0.35?Math.max(0,Math.sin(p-2.2))*0.35:0);
+  leg.paw.rotation.x=lerp(leg.paw.rotation.x,pawTarget,Math.min(1,dt*16));
  });
+ // --- Cabeza: contrarresta el lomo; en reposo mira y olfatea ---
  const head=dogParts.head;
- head.rotation.x=(speed>0.5?Math.sin(ph*2+0.6)*0.06:-0.05+Math.sin(animT*0.9)*0.05)+(P.grounded?0:-0.18);
- head.rotation.y=speed>0.5?Math.sin(ph)*0.04:Math.sin(animT*0.55)*0.28;
- head.position.y=0.30+Math.sin(ph*2)*(0.006+run*0.02);
- // lengua: escala base (0.012 en Y) multiplicada, nunca sustituida
+ const sniff=speed<0.4?Math.max(0,Math.sin(animT*0.45+1.7))**6:0;
+ head.rotation.x=(speed>0.5?Math.sin(ph*2+0.9)*0.055-gallopW*0.08
+   :-0.04+Math.sin(animT*0.9)*0.045+sniff*(0.42+Math.sin(animT*11)*0.05))
+  +(P.grounded?0:-0.16);
+ head.rotation.y=speed>0.5?Math.sin(ph)*0.035:Math.sin(animT*0.5)*0.3*(1-sniff);
+ head.rotation.z=dogParts.lean*-0.45;
+ head.position.y=0.315+Math.sin(ph*2+0.5)*(0.005+run*0.018)-sniff*0.05;
+ head.position.z=0.58+gallopW*Math.sin(ph+0.4)*0.03;
+ // lengua: jadeo según esfuerzo; escala base (0.012 en Y) multiplicada, nunca sustituida
  const tongue=dogParts.tongue;
- tongue.visible=speed>3.4||Math.sin(animT*0.4)>0.55;
+ const pant=clamp((speed-3.2)/5,0,1);
+ tongue.visible=pant>0.05||Math.sin(animT*0.4)>0.55;
  const tb=tongue.userData.baseScale;
- tongue.scale.set(tb.x,tb.y*(1+Math.sin(animT*9)*0.35),tb.z*(tongue.visible?1:0.55));
- dogParts.jaw.position.y=-0.155-(tongue.visible?0.018:0);
+ const pantPulse=1+Math.sin(animT*(7+pant*6))*0.35*(0.35+pant*0.65);
+ tongue.scale.set(tb.x*(0.8+pant*0.35),tb.y*Math.min(1.35,pantPulse),
+  tb.z*(tongue.visible?(0.75+pant*0.45):0.5));
+ tongue.rotation.x=0.38+pant*0.22+Math.sin(animT*(7+pant*6))*0.05;
+ dogParts.jaw.position.y=-0.158-(tongue.visible?0.012+pant*0.014:0)
+  +Math.sin(animT*(7+pant*6))*0.004*pant;
+ // orejas con muelle en dos ejes (rebotan con la zancada, se pegan al galopar)
  dogParts.ears.forEach(ear=>{
-  const target=(P.grounded?Math.sin(ph*2+ear.side)*0.10*run:-0.5)-run*0.22;
-  ear.vel+=(target-ear.ang)*dt*60;ear.vel*=Math.pow(0.0018,dt);ear.ang+=ear.vel*dt;
+  const targetX=(P.grounded?Math.sin(ph*2+ear.side*0.7)*0.11*run:-0.55)-run*0.2-gallopW*0.18;
+  const targetZ=ear.side*(0.10+run*0.07+Math.sin(ph+ear.side)*0.03*run);
+  ear.vel+=(targetX-ear.ang)*dt*95;ear.vel*=Math.pow(0.0009,dt);ear.ang+=ear.vel*dt;
+  ear.velZ+=(targetZ-ear.angZ)*dt*80;ear.velZ*=Math.pow(0.0012,dt);ear.angZ+=ear.velZ*dt;
   ear.g.rotation.x=-0.06+ear.ang;
-  ear.g.rotation.z=ear.side*(0.10+run*0.08);
+  ear.g.rotation.z=ear.angZ;
  });
- const happy=mission?1.5:1;
- dogParts.tailBase.rotation.y=Math.sin(animT*(4.5+run*5)*happy)*(0.35+run*0.25);
- dogParts.tailBase.rotation.x=-0.55-run*0.25;
+ // cola: meneo alegre con onda que recorre los segmentos
+ const happy=mission?1.45:1;
+ const wagRate=(4.2+run*4.6)*happy;
+ dogParts.tailBase.rotation.y=Math.sin(animT*wagRate)*(0.34+run*0.24);
+ dogParts.tailBase.rotation.x=-0.5-run*0.3+gallopW*Math.sin(ph)*0.12;
  dogParts.tail.forEach((seg,i)=>{
-  seg.rotation.y=Math.sin(animT*(4.5+run*5)*happy-i*0.65)*0.30;
-  seg.rotation.x=0.10+Math.sin(ph-i*0.5)*0.05*run;
+  seg.rotation.y=Math.sin(animT*wagRate-i*0.62)*(0.26+i*0.035);
+  seg.rotation.x=0.085+Math.sin(ph*1.0-i*0.45)*0.06*run
+   +Math.sin(animT*wagRate*0.5-i*0.5)*0.03;
  });
- // parpadeo: párpado base Y=0.014 × factor (antes se ponía 2.6 a secas = pincho de 5 m)
+ // parpadeo suave: párpado base Y=0.014 × factor (máx 2.6), nunca valor absoluto
  dogParts.blink-=dt;
- if(dogParts.blink<-2.6-Math.random()*2)dogParts.blink=0.16;
- const lidFactor=dogParts.blink>0?2.6:1;
+ if(dogParts.blink<-2.4-Math.random()*2.2)dogParts.blink=0.22;
+ let lidFactor=1;
+ if(dogParts.blink>0){
+  const t=1-dogParts.blink/0.22;                 // 0→1 durante el parpadeo
+  lidFactor=1+Math.sin(Math.min(1,t)*Math.PI)*1.6; // pico 2.6
+ }
  dogParts.eyes.forEach(e=>{
   const lb=e.lid.userData.baseScale;
   e.lid.scale.set(lb.x,lb.y*lidFactor,lb.z);
+  e.lid.position.y=0.03-(lidFactor-1)*0.011;
+  if(e.lidLow){const ub=e.lidLow.userData.baseScale;
+   e.lidLow.scale.set(ub.x,ub.y*(1+(lidFactor-1)*0.5),ub.z);}
  });
+ // luces de contorno/relleno y sombra de contacto siguen a Bicho
+ if(dogParts.rim){
+  dogParts.rim.position.set(P.pos.x-6,7,P.pos.z-8);
+  dogParts.rim.target.position.set(P.pos.x,0.6,P.pos.z);
+  dogParts.fill.position.set(P.pos.x+6,4,P.pos.z+8);
+  dogParts.fill.target.position.set(P.pos.x,0.6,P.pos.z);
+ }
+ if(dogParts.contact){
+  dogParts.contact.position.x=P.pos.x;dogParts.contact.position.z=P.pos.z;
+  const h=clamp(P.pos.y,0,3);
+  dogParts.contact.material.opacity=0.34-h*0.07;
+ }
 }
 function updateCamera(dt){
  const dist=7.2,height=2.6;
